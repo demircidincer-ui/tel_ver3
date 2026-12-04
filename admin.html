@@ -141,6 +141,26 @@ tr:hover td{background:var(--bg);}
   cursor:pointer; transition:all .15s; white-space:nowrap;
 }
 .admin-season-btn.active { background:var(--p); color:#fff; }
+  .ec-admin-content { padding:4px 16px 16px; }
+  .ec-admin-categories { display:flex;flex-wrap:wrap;gap:8px; }
+  .ec-admin-categories button { min-height:44px; }
+  .ec-admin-categories [aria-pressed="true"] { color:white;background:var(--p); }
+  .ec-admin-section { border-top:1px solid var(--bdr);margin-top:16px; }
+  .ec-admin-title { align-items:center; }
+  .ec-admin-title h3 { margin-right:auto; }
+  .ec-remove-category { min-height:44px;padding:6px 8px;border:0;background:transparent;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer; }
+  .ec-remove-category:hover,.ec-remove-category:focus-visible { color:var(--r); }
+  #ec-admin-list li + li { border-top:1px solid var(--bdr); }
+  .ec-admin-row { display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0; }
+  .ec-admin-row[hidden],.ec-admin-card button[hidden] { display:none; }
+  .ec-admin-row label { display:grid;gap:4px; }
+  #ec-admin-list li { display:flex;justify-content:space-between;gap:8px;padding:7px 0; }
+  .ec-admin-dialog { margin:auto;width:min(420px,calc(100% - 32px));padding:20px;border:1px solid var(--bdr);border-radius:14px; }
+  .ec-admin-dialog::backdrop { background:#19282a88; }
+  #ec-editor-fields { border:0;min-width:0; }
+  #ec-editor-fields label { display:grid;gap:4px;margin-top:12px; }
+  #ec-editor-fields label[hidden] { display:none; }
+  .ec-admin-item-actions { display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end; }
 </style>
 </head>
 <body>
@@ -186,7 +206,8 @@ tr:hover td{background:var(--bg);}
     <button class="tab active" onclick="switchTab('menu',this)">🍵 Menü</button>
     <button class="tab" onclick="switchTab('masa',this)">🪑 Masa</button>
     <button class="tab" onclick="switchTab('orders',this)">📋 Siparişler</button>
-    <button class="tab" onclick="switchTab('expenses',this)">💸 Giderler</button>
+    <button class="tab" onclick="switchTab('expenses',this)">Gider Kayıtları</button>
+    <button class="tab" onclick="switchTab('expense-menu',this)">Gider Menüsü</button>
     <button class="tab" onclick="switchTab('devices',this)">📱 Cihazlar<span class="tab-badge" id="devices-tab-badge" style="display:none"></span></button>
   </div>
 
@@ -258,7 +279,7 @@ tr:hover td{background:var(--bg);}
         <div class="thead">
           <div class="ttitle">🪑 Masa Yönetimi</div>
           <div class="tacts">
-            <input class="sinp" id="masa-new-input" placeholder="Masa adı..." style="width:160px"
+            <input class="sinp" id="masa-new-input" data-personalized-name autocapitalize="words" placeholder="Masa adı..." style="width:160px"
               onkeydown="if(event.key==='Enter')addMasa()">
             <button class="btn btn-p" onclick="addMasa()">+ Ekle</button>
           </div>
@@ -284,40 +305,34 @@ tr:hover td{background:var(--bg);}
       </div>
     </div>
 
-    <!-- GİDERLER -->
-    <div class="screen" id="scr-expenses" style="display:none">
-
-      <!-- Gider ekleme formu -->
-      <div class="tcard" style="margin-bottom:16px">
-        <div class="thead"><div class="ttitle">💸 Gider Ekle</div></div>
-        <div style="padding:16px 20px">
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
-            <div>
-              <label class="flbl">Kategori</label>
-              <select class="sinp" id="exp-cat" style="width:160px">
-                <option>Hammadde</option>
-                <option>Sarf Malzeme</option>
-                <option>İşletme Gideri</option>
-                <option>Ekipman</option>
-                <option>Diğer</option>
-              </select>
+    <div class="screen" id="scr-expense-menu" style="display:none">
+      <section class="tcard ec-admin-card" aria-labelledby="ec-admin-heading">
+        <div class="thead"><h2 class="ttitle" id="ec-admin-heading">Gider Menüsü</h2></div>
+        <div class="ec-admin-content">
+          <form class="ec-admin-row" onsubmit="expenseCatalog.addCategory(event)">
+            <label>Kategori adı <input class="sinp" name="category" data-personalized-name autocapitalize="words" maxlength="80" required></label>
+            <button class="btn btn-p">Kategori ekle</button>
+          </form>
+          <div class="ec-admin-categories" id="ec-admin-categories" aria-label="Gider kategorileri">Yükleniyor…</div>
+          <div class="ec-admin-section">
+            <div class="ec-admin-row ec-admin-title">
+              <h3 id="ec-admin-selected"></h3>
+              <button class="btn" id="ec-edit-category" type="button" hidden onclick="expenseCatalog.editCategory()">Adı düzenle</button>
+              <button class="ec-remove-category" id="ec-remove-category" type="button" hidden onclick="expenseCatalog.removeCategory()">Kategoriyi kaldır</button>
             </div>
-            <div>
-              <label class="flbl">Tutar (₺)</label>
-              <input class="sinp" id="exp-amount" type="number" min="0" step="1" placeholder="0" style="width:110px"
-                onkeydown="if(event.key==='Enter')addExpense()">
-            </div>
-            <div style="flex:1;min-width:160px">
-              <label class="flbl">Not (opsiyonel)</label>
-              <input class="sinp" id="exp-note" type="text" placeholder="Tedarikçi, fatura no..."
-                style="width:100%" onkeydown="if(event.key==='Enter')addExpense()">
-            </div>
-            <button class="btn btn-p" onclick="addExpense()" style="padding:8px 20px;white-space:nowrap">+ Ekle</button>
+            <form class="ec-admin-row" id="ec-admin-product-form" hidden onsubmit="expenseCatalog.addProduct(event)">
+              <label>Ürün adı <input class="sinp" name="product" data-personalized-name autocapitalize="words" maxlength="100" required></label>
+              <label>Birim <select class="sinp" name="unit" id="ec-admin-add-unit" required><option value="adet">Adet</option><option value="kg">Kg</option></select></label>
+              <button class="btn btn-p">Ürün ekle</button>
+            </form>
+            <ul id="ec-admin-list"></ul>
+            <p id="ec-admin-status" role="status"></p>
           </div>
-          <div id="exp-recent" style="margin-top:12px"></div>
         </div>
-      </div>
+      </section>
+    </div>
 
+    <div class="screen" id="scr-expenses" style="display:none">
       <!-- Günlük özet -->
       <div class="stat-row" id="exp-summary" style="margin-bottom:16px"></div>
 
@@ -354,7 +369,7 @@ tr:hover td{background:var(--bg);}
 <div class="overlay" id="item-modal">
   <div class="mbox">
     <div class="mtitle" id="modal-title">Ürün Ekle</div>
-    <div class="fg"><label class="flbl">Ürün Adı</label><input class="finp" id="f-name" placeholder="Matcha Latte"></div>
+    <div class="fg"><label class="flbl">Ürün Adı</label><input class="finp" id="f-name" data-personalized-name autocapitalize="words" placeholder="Matcha Latte"></div>
     <div class="fg"><label class="flbl">Kategori</label>
       <select class="finp" id="f-cat"></select>
     </div>
@@ -434,7 +449,7 @@ tr:hover td{background:var(--bg);}
     <div class="mtitle">✏️ Cihaz Adını Düzenle</div>
     <div class="fg">
       <label class="flbl">Yeni İsim</label>
-      <input class="finp" id="edit-device-name-inp" placeholder="Kasa, Mutfak iPad, vb." maxlength="40">
+      <input class="finp" id="edit-device-name-inp" data-personalized-name autocapitalize="words" placeholder="Kasa, Mutfak iPad, vb." maxlength="40">
     </div>
     <div class="macts">
       <button class="mcancel" onclick="closeEditDeviceModal()">İptal</button>
@@ -446,6 +461,7 @@ tr:hover td{background:var(--bg);}
 <div class="toast" id="toast"></div>
 
 <script src="./table-bill.js"></script>
+<script src="./expense-catalog.js?v=8"></script>
 <script src="./payments.js?v=12"></script>
 <!-- FIREBASE -->
 <script src="./live-orders.js?v=10"></script>
@@ -522,6 +538,8 @@ onValue(ref(db, 'devices'), snap => {
     }
   }
 }, err => console.error('devices:', err));
+
+expenseCatalog.connect(db, ref, onValue);
 
 onValue(ref(db, 'expenses'), snap => {
   const val = snap.val();
@@ -672,6 +690,7 @@ function switchTab(name, btn) {
   }
   if (name === 'menu')     { renderMenuCatChips(); renderMenuTable(); }
   if (name === 'devices')  renderDevices();
+  if (name === 'expense-menu') expenseCatalog.renderAdmin();
   if (name === 'expenses') { setExpenseDates(); renderExpenses(); }
   if (name === 'masa')     renderMasaList();
 }
@@ -1007,7 +1026,7 @@ function saveItem() {
   let   cat    = document.getElementById('f-cat').value;
   if (!name || !price) { toast('⚠️ Ad ve fiyat gerekli'); return; }
   if (cat === '__new__') {
-    cat = prompt('Yeni kategori adı:');
+    cat = expenseCatalog.capitalizeName(prompt('Yeni kategori adı:') || '');
     if (!cat) return;
   }
 
@@ -1334,14 +1353,6 @@ function saveDeviceName() {
 // ── GİDERLER ──
 function getExpenses() { return window._expenses || []; }
 
-function getExpenseRecent() {
-  try { return JSON.parse(localStorage.getItem('asina_expense_recent') || '[]'); }
-  catch(e) { return []; }
-}
-function saveExpenseRecent(list) {
-  localStorage.setItem('asina_expense_recent', JSON.stringify(list.slice(0,5)));
-}
-
 function setExpenseDates() {
   const t = todayStr();
   const from = document.getElementById('exp-filter-from');
@@ -1353,32 +1364,6 @@ function setExpenseDates() {
   if (to && !to.value) to.value = t;
 }
 
-function addExpense() {
-  const cat    = document.getElementById('exp-cat').value;
-  const amount = parseFloat(document.getElementById('exp-amount').value);
-  const note   = (document.getElementById('exp-note').value || '').trim();
-  if (!amount || amount <= 0) { toast('Lütfen geçerli bir tutar girin'); return; }
-  if (!window.FB_DB) { toast('Bağlantı yok'); return; }
-  const now = new Date();
-  const ts  = Date.now();
-  const key = 'exp_' + ts;
-  const expense = {
-    id: key, category: cat, amount,
-    note: note || '',
-    date: now.toISOString().slice(0,10),
-    time: now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),
-    ts
-  };
-  window.FB_SET(window.FB_REF(window.FB_DB, 'expenses/' + key), expense)
-    .then(() => toast('✅ Gider eklendi: ' + fmt(amount)))
-    .catch(() => toast('❌ Gider kaydedilemedi'));
-  const recent = getExpenseRecent().filter(r => !(r.category===cat && r.amount===amount && r.note===note));
-  saveExpenseRecent([{category:cat, amount, note}, ...recent]);
-  document.getElementById('exp-amount').value = '';
-  document.getElementById('exp-note').value   = '';
-  renderExpenses();
-}
-
 function deleteExpense(id) {
   if (!confirm('Bu gider silinsin mi?')) return;
   window.FB_REMOVE(window.FB_REF(window.FB_DB, 'expenses/' + id));
@@ -1387,7 +1372,6 @@ function deleteExpense(id) {
 
 function renderExpenses() {
   renderExpenseSummary();
-  renderExpenseRecent();
   renderExpenseHistory();
 }
 
@@ -1409,32 +1393,6 @@ function renderExpenseSummary() {
   `;
 }
 
-function renderExpenseRecent() {
-  const recent = getExpenseRecent();
-  const el = document.getElementById('exp-recent');
-  if (!el) return;
-  if (!recent.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `
-    <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Son Girişler</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      ${recent.map((r,i) => `
-        <button onclick="fillExpenseForm(${i})"
-          style="padding:5px 11px;border-radius:20px;border:1.5px solid var(--bdr);background:white;font-size:13px;cursor:pointer;color:var(--tx);transition:background .15s"
-          onmouseover="this.style.background='var(--pp)'" onmouseout="this.style.background='white'">
-          ${r.category} · ${(+r.amount).toLocaleString('tr-TR')} ₺${r.note ? ' · ' + r.note : ''}
-        </button>`).join('')}
-    </div>`;
-}
-
-function fillExpenseForm(idx) {
-  const r = getExpenseRecent()[idx];
-  if (!r) return;
-  document.getElementById('exp-cat').value    = r.category;
-  document.getElementById('exp-amount').value = r.amount;
-  document.getElementById('exp-note').value   = r.note || '';
-  document.getElementById('exp-amount').focus();
-}
-
 function _expCatStyle(cat) {
   return {
     'Hammadde':       'background:#FFF3CD;color:#C9963A',
@@ -1446,7 +1404,7 @@ function _expCatStyle(cat) {
 }
 
 function renderExpenseHistory() {
-  const filterCat  = document.getElementById('exp-filter-cat')?.value  || '';
+  const filterCat = expenseCatalog.syncHistoryCategories();
   const filterFrom = document.getElementById('exp-filter-from')?.value || '';
   const filterTo   = document.getElementById('exp-filter-to')?.value   || todayStr();
   let list = getExpenses();
@@ -1460,9 +1418,9 @@ function renderExpenseHistory() {
     ? list.map(e => `<tr>
         <td>${e.date}</td>
         <td style="color:var(--muted)">${e.time||'-'}</td>
-        <td><span class="badge" style="${_expCatStyle(e.category)}">${e.category}</span></td>
+        <td><span class="badge" style="${_expCatStyle(e.category)}">${expenseCatalog.escape(e.category)}</span></td>
         <td><b style="color:var(--r)">${fmt(e.amount)}</b></td>
-        <td style="color:var(--muted);font-size:13px;max-width:200px">${e.note||'—'}</td>
+        <td style="color:var(--muted);font-size:13px;max-width:200px">${e.product ? expenseCatalog.escape(e.product) + ' · ' + e.quantity + ' ' + expenseCatalog.escape(expenseCatalog.unitLabel(e.unit)) : ''}${e.product && e.note ? '<br>' : ''}${expenseCatalog.escape(e.note || (e.product ? '' : '—'))}</td>
         <td><button class="btn btn-d btn-sm" onclick="deleteExpense('${e.id}')">🗑</button></td>
       </tr>`).join('')
       + `<tr style="background:var(--bg)">
@@ -1474,15 +1432,15 @@ function renderExpenseHistory() {
 }
 
 function exportExpenseCSV() {
-  const filterCat  = document.getElementById('exp-filter-cat')?.value  || '';
+  const filterCat = expenseCatalog.syncHistoryCategories();
   const filterFrom = document.getElementById('exp-filter-from')?.value || '';
   const filterTo   = document.getElementById('exp-filter-to')?.value   || todayStr();
   let list = getExpenses();
   if (filterCat)  list = list.filter(e => e.category === filterCat);
   if (filterFrom) list = list.filter(e => e.date >= filterFrom);
   list = list.filter(e => e.date <= filterTo);
-  const headers = ['Tarih','Saat','Kategori','Tutar','Not'];
-  const rows = list.map(e => [e.date, e.time||'', e.category, e.amount, e.note||'']);
+  const headers = ['Tarih','Saat','Kategori','Ürün','Miktar','Birim','Birim fiyat','Tutar','Not'];
+  const rows = list.map(e => [e.date, e.time||'', e.category, e.product||'', e.quantity ?? '', expenseCatalog.unitLabel(e.unit), e.unitPrice ?? '', e.amount, e.note||'']);
   const bom = '﻿';
   const csv = bom + [headers,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
   const a = document.createElement('a');
@@ -1509,5 +1467,22 @@ setInterval(() => {
   }
 }, 30000);
 </script>
+<dialog class="ec-admin-dialog" id="ec-admin-editor" aria-labelledby="ec-admin-editor-title"
+  oncancel="if(document.getElementById('ec-editor-fields').disabled)event.preventDefault()">
+  <h2 id="ec-admin-editor-title"></h2>
+  <form onsubmit="expenseCatalog.saveEdit(event)">
+    <fieldset id="ec-editor-fields">
+      <label>Ad <input class="sinp" name="name" id="ec-editor-name" data-personalized-name autocapitalize="words" required maxlength="100" autofocus></label>
+      <label id="ec-editor-unit-label">Birim
+        <select class="sinp" name="unit" id="ec-editor-unit" required><option value="adet">Adet</option><option value="kg">Kg</option></select>
+      </label>
+      <div class="ec-admin-row">
+        <button class="btn btn-p">Kaydet</button>
+        <button type="button" class="btn" onclick="this.closest('dialog').close()">Vazgeç</button>
+      </div>
+    </fieldset>
+    <p id="ec-editor-status" role="status"></p>
+  </form>
+</dialog>
 </body>
 </html>

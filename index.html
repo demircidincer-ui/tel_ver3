@@ -27,6 +27,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
 
 <script src="./order-queue.js"></script>
 <script src="./table-bill.js"></script>
+<script src="./expense-catalog.js?v=8"></script>
 <script src="./order-merge.js"></script>
 <script src="./payments.js?v=13"></script>
 <!-- FIREBASE -->
@@ -148,15 +149,14 @@ onValue(ref(db, 'settings'), snap => {
   }
 }, err => console.error('settings:', err));
 
+expenseCatalog.connect(db, ref, onValue);
+
 // Expenses
 onValue(ref(db, 'expenses'), snap => {
   const val = snap.val();
   window._expenses = val ? Object.values(val).sort((a,b) => (b.ts||0)-(a.ts||0)) : [];
-  if (typeof renderExpenseSummary === 'function') {
-    renderExpenseSummary();
-    const scr = document.getElementById('screen-expenses');
-    if (scr?.classList.contains('active')) renderExpenseHistory();
-  }
+  expenseCatalog.stats();
+  renderExpenseHistory();
 }, err => console.error('expenses:', err));
 
 // Tables (masa)
@@ -1106,6 +1106,35 @@ window.registerDevice = function() {
   .table-primary { background:var(--purple);color:white;border:0;border-radius:10px;font:inherit;font-weight:700;min-height:46px;cursor:pointer; }
   .table-primary:disabled { opacity:.5; }
   .table-sheet [hidden] { display:none; }
+  .ec-heading { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px; }
+  .ec-heading h2 { font-size:clamp(17px,4.4vw,22px);line-height:1.2;color:var(--purple); }
+  #ec-category-title { margin-bottom:10px;overflow-wrap:anywhere; }
+  .ec-products { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));gap:8px; }
+  .ec-button { min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:white;color:var(--purple);font:inherit;font-weight:700;cursor:pointer; }
+  .ec-product-other { grid-column:1/-1;border-style:dashed;background:var(--purple-pale); }
+  #ec-new-product-label[hidden] { display:none; }
+  .ec-product { text-align:left;min-height:64px;overflow-wrap:anywhere; }
+  .ec-dialog { inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;max-height:90dvh;border:0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--text); }
+  .ec-dialog::backdrop { background:#182a2b9e; }
+  .ec-dialog > .ec-heading { position:sticky;top:0;background:var(--bg);z-index:1;border-bottom:1px solid var(--border); }
+  #ec-entry-form,.ec-stats-body { padding:14px 16px max(16px,env(safe-area-inset-bottom)); }
+  #ec-entry-fields { border:0;min-width:0; }
+  .ec-fields { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px; }
+  .ec-dialog label { display:block;margin-bottom:10px;font-weight:600;font-size:14px; }
+  .ec-dialog input,.ec-dialog select { min-height:44px;width:100%;margin-top:4px;border:1px solid var(--border);border-radius:9px;padding:8px;background:white;color:var(--text);font:inherit;font-size:16px; }
+  .ec-total { display:flex;justify-content:space-between;margin:12px 0;font-weight:800; }
+  .ec-primary { width:100%;background:var(--purple);color:white; }
+  #ec-entry-status { font-size:14px;margin-top:8px; }
+  #ec-stats-total { margin:12px 0;font-weight:800; }
+  #ec-pie { width:min(64vw,210px);aspect-ratio:1;border-radius:50%;margin:14px auto; }
+  #ec-legend { list-style:none; }
+  #ec-legend li { display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;overflow-wrap:anywhere; }
+  .ec-swatch { width:12px;height:12px;border-radius:3px; }
+  #ec-history { margin-top:16px; }
+  #ec-history summary { padding:12px 0;cursor:pointer;font-weight:700; }
+  #ec-history .exp-filter-row { padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #ec-history #exp-filter-cat { grid-column:1/-1; }
+  #ec-history .exp-row { margin:8px 0; }
 </style>
 </head>
 <body>
@@ -1129,7 +1158,7 @@ window.registerDevice = function() {
     <img src="data:image/png;base64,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" alt="Aşına">
     <h3>Aşına · Ayvalık</h3>
     <p id="device-msg">Bu cihazı tanımlamak için<br>bir isim girin</p>
-    <input class="device-input" id="device-name-input" type="text" placeholder="Örn: Kasa, Mutfak, iPad...">
+    <input class="device-input" id="device-name-input" data-personalized-name autocapitalize="words" type="text" placeholder="Örn: Kasa, Mutfak, iPad...">
     <button class="device-btn" onclick="registerDevice()">Başla</button>
   </div>
 </div>
@@ -1174,45 +1203,16 @@ window.registerDevice = function() {
 
     <!-- GİDERLER -->
     <div class="screen" id="screen-expenses">
-      <!-- Gider ekleme formu (sabit üst) -->
-      <div class="sale-sticky exp-form-wrap">
-        <div class="exp-form-row">
-          <select class="exp-select" id="exp-cat" style="max-width:140px">
-            <option>Hammadde</option>
-            <option>Sarf Malzeme</option>
-            <option>İşletme Gideri</option>
-            <option>Ekipman</option>
-            <option>Diğer</option>
-          </select>
-          <input class="exp-input" id="exp-amount" type="number" min="0" step="1" placeholder="Tutar (₺)"
-            style="max-width:110px" onkeydown="if(event.key==='Enter')addExpense()">
-          <button class="exp-add-btn" onclick="addExpense()">+ Ekle</button>
-        </div>
-        <input class="exp-input" id="exp-note" type="text" placeholder="Not (opsiyonel)…"
-          style="width:100%" onkeydown="if(event.key==='Enter')addExpense()">
-        <div id="exp-recent" class="exp-recent-chips" style="margin-top:8px"></div>
+      <div class="ec-heading">
+        <h2>Giderler</h2>
+        <button class="stock-hdr-btn ec-button" onclick="expenseCatalog.openStats()">Gider istatistikleri</button>
       </div>
-      <!-- Kaydırılabilir içerik -->
-      <div class="products-scroll">
-        <!-- Günlük özet -->
-        <div class="exp-summary-row" id="exp-summary"></div>
-        <!-- Geçmiş başlık + filtre -->
-        <div class="exp-hist-head">
-          <span class="exp-hist-title">📋 Geçmiş</span>
+      <div class="sale-catalog">
+        <nav class="cat-scroll" id="ec-categories" aria-label="Gider kategorileri">Yükleniyor…</nav>
+        <div class="products-scroll sale-products">
+          <h3 id="ec-category-title"></h3>
+          <div id="ec-products" class="ec-products"></div>
         </div>
-        <div class="exp-filter-row">
-          <select class="exp-filter-sel" id="exp-filter-cat" onchange="renderExpenseHistory()">
-            <option value="">Tüm Kategoriler</option>
-            <option>Hammadde</option>
-            <option>Sarf Malzeme</option>
-            <option>İşletme Gideri</option>
-            <option>Ekipman</option>
-            <option>Diğer</option>
-          </select>
-          <input type="date" class="exp-filter-sel" id="exp-filter-from" onchange="renderExpenseHistory()">
-          <input type="date" class="exp-filter-sel" id="exp-filter-to"   onchange="renderExpenseHistory()">
-        </div>
-        <div id="exp-list"></div>
       </div>
     </div>
 
@@ -1243,7 +1243,8 @@ window.registerDevice = function() {
         <div class="chart-header">
           <div style="display:flex;align-items:center;justify-content:space-between">
             <h2>&#128202; İstatistikler</h2>
-            <div style="display:flex;gap:6px;align-items:center">
+            <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+              <button class="stock-hdr-btn" onclick="expenseCatalog.openStats()">Giderler</button>
               <button class="stock-hdr-btn" onclick="openStockPopup()">🍦 Stok</button>
               <div class="print-wrap" id="print-wrap">
                 <button class="export-btn" onclick="togglePrintMenu(event)">🖨️ Yazdır ▾</button>
@@ -1321,7 +1322,7 @@ window.registerDevice = function() {
       <div class="modal-title" id="modal-title">Yeni Ürün</div>
       <div class="form-group">
         <label class="form-label">Ürün Adı</label>
-        <input class="form-input" id="f-name" placeholder="Örn: Matcha Latte" type="text">
+        <input class="form-input" id="f-name" data-personalized-name autocapitalize="words" placeholder="Örn: Matcha Latte" type="text">
       </div>
       <div class="form-group">
         <label class="form-label">Kategori</label>
@@ -1352,7 +1353,7 @@ window.registerDevice = function() {
         <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Yeni Kategori Ekle</div>
         <div class="cat-edit-row">
           <input id="new-cat-emoji" placeholder="🍵" maxlength="2" style="width:56px;flex:none;text-align:center">
-          <input id="new-cat-name" placeholder="Kategori adı">
+          <input id="new-cat-name" data-personalized-name autocapitalize="words" placeholder="Kategori adı">
           <button class="cat-save-btn" onclick="addNewCat()">Ekle</button>
         </div>
       </div>
@@ -2007,7 +2008,7 @@ function switchTab(name, btn) {
   }
   if (name === 'sale')     renderSale();
   if (name === 'orders')   renderOrdersScreen();
-  if (name === 'expenses') { setExpenseDates(); renderExpenses(); }
+  if (name === 'expenses') expenseCatalog.render();
 }
 
 // ============= SALE SCREEN =============
@@ -3570,7 +3571,7 @@ function saveItem() {
   let cat = document.getElementById('f-cat').value;
   if (!name || !price) { showToast('⚠️ Lütfen tüm alanları doldurun'); return; }
   if (cat === 'Yeni Kategori...') {
-    const newCat = prompt('Yeni kategori adı:');
+    const newCat = expenseCatalog.capitalizeName(prompt('Yeni kategori adı:') || '');
     if (!newCat) return;
     cat = newCat.trim();
   }
@@ -3600,95 +3601,12 @@ function deleteItem(id) {
 // ============= GİDERLER =============
 function getExpenses() { return window._expenses || []; }
 
-function getExpenseRecent() {
-  try { return JSON.parse(localStorage.getItem('asina_expense_recent') || '[]'); }
-  catch(e) { return []; }
-}
-function saveExpenseRecent(list) {
-  localStorage.setItem('asina_expense_recent', JSON.stringify(list.slice(0,5)));
-}
-
-function setExpenseDates() {
-  const from = document.getElementById('exp-filter-from');
-  const to   = document.getElementById('exp-filter-to');
-  if (from && !from.value) {
-    const d30 = new Date(); d30.setDate(d30.getDate() - 30);
-    from.value = d30.toISOString().slice(0,10);
-  }
-  if (to && !to.value) to.value = todayStr();
-}
-
-function addExpense() {
-  const cat    = document.getElementById('exp-cat').value;
-  const amount = parseFloat(document.getElementById('exp-amount').value);
-  const note   = (document.getElementById('exp-note').value || '').trim();
-  if (!amount || amount <= 0) { showToast('Geçerli bir tutar girin'); return; }
-  if (!window.FB_DB) { showToast('Bağlantı yok'); return; }
-  const now = new Date();
-  const ts  = Date.now();
-  const key = 'exp_' + ts;
-  window.FB_SET(window.FB_REF(window.FB_DB, 'expenses/' + key), {
-    id: key, category: cat, amount,
-    note: note || '',
-    date: now.toISOString().slice(0,10),
-    time: now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),
-    ts
-  }).then(() => showToast('✅ Gider eklendi · ' + fmt(amount)))
-    .catch(() => showToast('❌ Gider kaydedilemedi'));
-  const recent = getExpenseRecent().filter(r => !(r.category===cat && r.amount===amount && r.note===note));
-  saveExpenseRecent([{category:cat, amount, note}, ...recent]);
-  document.getElementById('exp-amount').value = '';
-  document.getElementById('exp-note').value   = '';
-  renderExpenses();
-}
-
 function deleteExpense(id) {
-  showConfirm('Gideri Sil', 'Bu gider kaydı silinecek.', () => {
-    window.FB_REMOVE(window.FB_REF(window.FB_DB, 'expenses/' + id));
-    showToast('🗑️ Gider silindi');
-  });
-}
-
-function renderExpenses() {
-  renderExpenseSummary();
-  renderExpenseRecent();
-  renderExpenseHistory();
-}
-
-function renderExpenseSummary() {
-  const today   = todayStr();
-  const todayRev = orders.filter(o => o.date === businessDateStr() && o.status === 'paid')
-                         .reduce((s,o) => s + o.total, 0);
-  const todayExp = getExpenses().filter(e => e.date === today)
-                                .reduce((s,e) => s + e.amount, 0);
-  const net = todayRev - todayExp;
-  const netColor = net >= 0 ? '#27AE60' : '#D32F2F';
-  const netSign  = net >= 0 ? '+' : '';
-  const el = document.getElementById('exp-summary');
-  if (!el) return;
-  el.innerHTML = `
-    <div class="exp-stat"><div class="exp-stat-val">${fmt(todayRev)}</div><div class="exp-stat-lbl">Bugün Gelir</div></div>
-    <div class="exp-stat"><div class="exp-stat-val" style="color:#D32F2F">${fmt(todayExp)}</div><div class="exp-stat-lbl">Bugün Gider</div></div>
-    <div class="exp-stat"><div class="exp-stat-val" style="color:${netColor}">${netSign}${fmt(net)}</div><div class="exp-stat-lbl">Net Kasa</div></div>`;
-}
-
-function renderExpenseRecent() {
-  const recent = getExpenseRecent();
-  const el = document.getElementById('exp-recent');
-  if (!el) return;
-  el.innerHTML = recent.map((r,i) =>
-    `<button class="exp-chip" onclick="fillExpenseForm(${i})">
-      ${r.category} · ${(+r.amount).toLocaleString('tr-TR')} ₺${r.note ? ' · ' + r.note : ''}
-    </button>`).join('');
-}
-
-function fillExpenseForm(idx) {
-  const r = getExpenseRecent()[idx];
-  if (!r) return;
-  document.getElementById('exp-cat').value    = r.category;
-  document.getElementById('exp-amount').value = r.amount;
-  document.getElementById('exp-note').value   = r.note || '';
-  document.getElementById('exp-amount').focus();
+  if (confirm('Bu gider kaydı silinsin mi?')) {
+    window.FB_REMOVE(window.FB_REF(window.FB_DB, 'expenses/' + id))
+      .then(() => showToast('Gider silindi'))
+      .catch(() => showToast('Gider silinemedi'));
+  }
 }
 
 function _expCatStyle(cat) {
@@ -3702,7 +3620,7 @@ function _expCatStyle(cat) {
 }
 
 function renderExpenseHistory() {
-  const filterCat  = document.getElementById('exp-filter-cat')?.value  || '';
+  const filterCat = expenseCatalog.syncHistoryCategories();
   const filterFrom = document.getElementById('exp-filter-from')?.value || '';
   const filterTo   = document.getElementById('exp-filter-to')?.value   || todayStr();
   let list = getExpenses();
@@ -3720,10 +3638,11 @@ function renderExpenseHistory() {
     <div class="exp-row">
       <div class="exp-row-info">
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
-          <span class="exp-row-cat" style="${_expCatStyle(e.category)}">${e.category}</span>
+          <span class="exp-row-cat" style="${_expCatStyle(e.category)}">${expenseCatalog.escape(e.category)}</span>
           <span style="font-size:11px;color:var(--text-muted)">${e.date} ${e.time||''}</span>
         </div>
-        ${e.note ? `<div class="exp-row-note">${e.note}</div>` : ''}
+        ${e.product ? `<div>${expenseCatalog.escape(e.product)} · ${e.quantity} ${expenseCatalog.escape(expenseCatalog.unitLabel(e.unit))}</div>` : ''}
+        ${e.note ? `<div class="exp-row-note">${expenseCatalog.escape(e.note)}</div>` : ''}
       </div>
       <span class="exp-row-amt">${fmt(e.amount)}</span>
       <button class="exp-row-del" onclick="deleteExpense('${e.id}')">🗑</button>
@@ -4315,7 +4234,7 @@ function renderCatList() {
       <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;font-weight:600">Kategoriyi Düzenle</div>
       <div class="cat-edit-row">
         <input id="cedit-emoji-${i}" placeholder="🍵" maxlength="2" style="width:52px;flex:none;text-align:center" value="${getCatEmojis()[cat]||''}">
-        <input id="cedit-name-${i}" placeholder="Kategori adı" value="${cat}">
+        <input id="cedit-name-${i}" data-personalized-name autocapitalize="words" placeholder="Kategori adı" value="${cat}">
         <button class="cat-save-btn" onclick="saveCatEdit(${i},'${cat.replace(/'/g,"\\'")}')">✓</button>
       </div>
     </div>
@@ -4633,5 +4552,61 @@ window.showOrderNotif = function(order) {
 };
 
 </script>
+<dialog class="ec-dialog" id="ec-entry" aria-labelledby="ec-entry-title" oncancel="if(document.getElementById('ec-entry-fields').disabled)event.preventDefault()">
+  <header class="ec-heading">
+    <h2 id="ec-entry-title">Gider ekle</h2>
+    <button class="ec-button" id="ec-entry-close" type="button" aria-label="Kapat" onclick="this.closest('dialog').close()">✕</button>
+  </header>
+  <form id="ec-entry-form" onsubmit="expenseCatalog.save(event)" oninput="expenseCatalog.entryTotal()">
+    <fieldset id="ec-entry-fields">
+      <label id="ec-new-product-label" hidden for="ec-new-product">Ürün adı<input id="ec-new-product" data-personalized-name autocapitalize="words" maxlength="100" disabled></label>
+      <div class="ec-fields">
+        <label for="ec-quantity">Miktar<input id="ec-quantity" type="number" inputmode="decimal" min="0.001" step="0.001" required autofocus></label>
+        <label for="ec-unit">Birim<select id="ec-unit" required><option value="adet">Adet</option><option value="kg">Kg</option></select></label>
+      </div>
+      <label for="ec-price"><span id="ec-price-label">Birim fiyat (₺)</span><input id="ec-price" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
+      <label for="ec-note">Not (isteğe bağlı)<input id="ec-note" name="note" maxlength="200"></label>
+      <div class="ec-total">Toplam <output id="ec-total"></output></div>
+      <button class="ec-button ec-primary">Ekle</button>
+    </fieldset>
+    <p id="ec-entry-status" role="status"></p>
+  </form>
+</dialog>
+
+<dialog class="ec-dialog ec-stats" id="ec-stats" aria-labelledby="ec-stats-title">
+  <header class="ec-heading">
+    <h2 id="ec-stats-title">Gider istatistikleri</h2>
+    <button class="ec-button" type="button" aria-label="Kapat" onclick="this.closest('dialog').close()">✕</button>
+  </header>
+  <div class="ec-stats-body">
+    <div class="ec-fields">
+      <label for="ec-period">Dönem<select id="ec-period" onchange="expenseCatalog.stats()">
+        <option value="week">Bu hafta</option><option value="month">Bu ay</option><option value="year">Bu yıl</option>
+      </select></label>
+      <label for="ec-mode">Dağılım<select id="ec-mode" onchange="expenseCatalog.stats()">
+        <option value="category">Kategori bazında</option><option value="product">Ürün bazında</option>
+      </select></label>
+    </div>
+    <select id="ec-chart-category" aria-label="Ürünleri kategoriye göre filtrele" hidden onchange="expenseCatalog.stats()"></select>
+    <p id="ec-stats-total" role="status"></p>
+    <div id="ec-pie" aria-hidden="true" hidden></div>
+    <ul id="ec-legend" aria-label="Tutar ve paylar"></ul>
+    <details id="ec-history"><summary>Gider kayıtları</summary>
+      <div class="exp-filter-row">
+          <select class="exp-filter-sel" id="exp-filter-cat" onchange="renderExpenseHistory()">
+            <option value="">Tüm Kategoriler</option>
+            <option>Hammadde</option>
+            <option>Sarf Malzeme</option>
+            <option>İşletme Gideri</option>
+            <option>Ekipman</option>
+            <option>Diğer</option>
+          </select>
+          <input type="date" class="exp-filter-sel" id="exp-filter-from" onchange="renderExpenseHistory()">
+          <input type="date" class="exp-filter-sel" id="exp-filter-to"   onchange="renderExpenseHistory()">
+        </div>
+        <div id="exp-list"></div>
+    </details>
+  </div>
+</dialog>
 </body>
 </html>

@@ -1,9 +1,10 @@
-const CACHE = 'asina-v23';
+const CACHE = 'asina-v31';
 const ASSETS = [
   './',
   './index.html',
   './payments.js?v=13',
   './table-bill.js',
+  './expense-catalog.js?v=8',
   './order-merge.js',
   './order-queue.js',
   './live-orders.js?v=10',
