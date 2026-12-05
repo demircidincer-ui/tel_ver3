@@ -377,6 +377,13 @@ tr:hover td{background:var(--bg);}
       <div class="fg" style="flex:1"><label class="flbl">Fiyat (₺)</label><input class="finp" id="f-price" type="number" placeholder="0"></div>
       <div class="fg" style="width:80px"><label class="flbl">Emoji</label><input class="finp" id="f-emoji" placeholder="☕" maxlength="2"></div>
     </div>
+    <div class="fg"><label class="flbl" for="f-vat">KDV oranı</label>
+      <select class="finp" id="f-vat">
+          <option value="">Kategoriye göre</option>
+          <option value="20">%20 · Alkollü</option>
+          <option value="10">%10 · Diğer</option>
+      </select>
+    </div>
     <div class="fg"><label class="flbl">Sezon</label>
       <select class="finp" id="f-season">
         <option value="yaz">☀️ Yaz</option>
@@ -460,7 +467,7 @@ tr:hover td{background:var(--bg);}
 
 <div class="toast" id="toast"></div>
 
-<script src="./table-bill.js"></script>
+<script src="./table-bill.js?v=3"></script>
 <script src="./expense-catalog.js?v=8"></script>
 <script src="./payments.js?v=12"></script>
 <!-- FIREBASE -->
@@ -989,7 +996,7 @@ function renderMenuTable() {
         <td style="font-size:22px">${item.emoji||'☕'}</td>
         <td><b>${item.name}</b></td>
         <td style="color:var(--muted)">${item.cat}</td>
-        <td><b style="color:var(--p)">${item.price} ₺</b></td>
+        <td><b style="color:var(--p)">${item.price} ₺</b><br><small>KDV %${tableBill.itemVatRate(item)}</small></td>
         <td style="white-space:nowrap">
           <button class="btn btn-o btn-sm" onclick="openItemModal(${item.id})">✏️ Düzenle</button>
           <button class="btn btn-d btn-sm" onclick="deleteItem(${item.id})" style="margin-left:4px">🗑</button>
@@ -1006,6 +1013,7 @@ function openItemModal(id) {
   document.getElementById('f-name').value   = item?.name   || '';
   document.getElementById('f-price').value  = item?.price  || '';
   document.getElementById('f-emoji').value  = item?.emoji  || '☕';
+  document.getElementById('f-vat').value = item?.vatRate ?? '';
   document.getElementById('f-season').value = item?.season || window._activeSeason || 'yaz';
 
   const cats = [...new Set(getMenu().map(i=>i.cat))].sort();
@@ -1030,13 +1038,18 @@ function saveItem() {
     if (!cat) return;
   }
 
+  const vatRate = Number(document.getElementById('f-vat').value);
   const menu = getMenu();
   if (_editItemId) {
     const item = menu.find(i=>i.id==_editItemId);
-    if (item) { item.name=name; item.price=price; item.cat=cat; item.emoji=emoji; item.season=season; }
+    if (item) {
+      Object.assign(item,{name,price,cat,emoji,season});
+      if (vatRate) item.vatRate = vatRate;
+      else delete item.vatRate;
+    }
   } else {
     const newId = menu.length ? Math.max(...menu.map(i=>i.id))+1 : 1;
-    menu.push({id:newId, cat, name, price, emoji, season});
+    menu.push({id:newId, cat, name, price, emoji, season, ...(vatRate ? {vatRate} : {})});
   }
 
   // Firebase'e yaz

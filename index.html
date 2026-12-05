@@ -26,7 +26,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
 </script>
 
 <script src="./order-queue.js"></script>
-<script src="./table-bill.js"></script>
+<script src="./table-bill.js?v=3"></script>
 <script src="./expense-catalog.js?v=8"></script>
 <script src="./order-merge.js"></script>
 <script src="./payments.js?v=13"></script>
@@ -1329,6 +1329,14 @@ window.registerDevice = function() {
         <select class="form-select" id="f-cat"></select>
       </div>
       <div class="form-group">
+        <label class="form-label" for="f-vat">KDV oranı</label>
+        <select class="form-select" id="f-vat">
+          <option value="">Kategoriye göre</option>
+          <option value="20">%20 · Alkollü</option>
+          <option value="10">%10 · Diğer</option>
+        </select>
+      </div>
+      <div class="form-group">
         <label class="form-label">Fiyat (₺)</label>
         <input class="form-input" id="f-price" placeholder="0" type="number" inputmode="decimal">
       </div>
@@ -2616,7 +2624,7 @@ function cartOrderItems() {
   const regularItems = Object.entries(cart).map(([id,qty]) => {
     const item = getItemById(+id);
     if (!item) return null;
-    return {itemId:+id, qty, price:item.price, name:item.name, emoji:item.emoji||'☕'};
+    return {itemId:+id, qty, price:item.price, name:item.name, emoji:item.emoji||'☕', vatRate:tableBill.itemVatRate(item)};
   }).filter(x => x && x.price);
   const servingItems = servings.map(servingOrderLine);
   return [...regularItems, ...servingItems];
@@ -2625,14 +2633,14 @@ function cartOrderItems() {
 function servingOrderLine(sv) {
     if (sv.type === 'kilo') {
       const kiloName = (sv.emoji||'⚖️') + ' ' + (sv.name||'Kilo') + ' · ' + sv.kg + ' kg';
-      return {type:'serving', container:'kilo', scoops:null, itemId:sv.itemId||null, qty:1, price:sv.price||0,
+      return {type:'serving', container:'kilo', scoops:null, itemId:sv.itemId||null, qty:1, price:sv.price||0, vatRate:10,
               name:kiloName, emoji:sv.emoji||'⚖️', kg:sv.kg||0, unitPrice:sv.unitPrice||0};
     }
     const info  = getServingInfo(sv.vessel || sv.type);
     const total = sv.scoops.reduce((s, sc) => s + sc.price, 0);
     const topLabel = sv.type === 'yarım' ? 'yarım top' : 'top';
     const label = (sv.type === 'yarım' ? '½ ' : '') + info.label + ' (' + sv.scoops.length + ' ' + topLabel + ')';
-    return {type:'serving', container:sv.vessel||sv.type, scoops:sv.scoops, itemId:null, qty:1, price:total,
+    return {type:'serving', container:sv.vessel||sv.type, scoops:sv.scoops, itemId:null, qty:1, price:total, vatRate:10,
             name:label, emoji:info.emoji, half: sv.type === 'yarım'};
 }
 
@@ -2654,8 +2662,9 @@ function makeStepper(qty, name, adjust) {
   return group;
 }
 
+const saleTableOrder = new Intl.Collator('tr-TR', {numeric:true, sensitivity:'base'});
 function renderSaleConfirmMasa() {
-  const tables = window._tables || [];
+  const tables = [...(window._tables || [])].sort((a,b) => saleTableOrder.compare(a.name,b.name));
   if (!tables.some(t => t.name === _selectedMasa)) _selectedMasa = null;
   const label = document.getElementById('cart-masa-text');
   label.textContent = _selectedMasa || '';
@@ -2698,7 +2707,7 @@ function renderCartReview() {
     const title = document.createElement('strong');
     title.textContent = line.name;
     const detail = document.createElement('small');
-    detail.textContent = [line.scoops?.map(sc => sc.name).join(', '), fmt(line.price * qty)].filter(Boolean).join(' · ');
+    detail.textContent = [line.scoops?.map(sc => sc.name).join(', '), fmt(line.price * qty), 'KDV %' + line.vatRate].filter(Boolean).join(' · ');
     info.append(title, detail);
     row.append(info, makeStepper(qty, line.name, delta => {
       if (_submittingSale) return;
@@ -3539,6 +3548,7 @@ function openAddModal() {
   document.getElementById('modal-title').textContent = 'Yeni Ürün';
   document.getElementById('f-name').value = '';
   document.getElementById('f-price').value = '';
+  document.getElementById('f-vat').value = '';
   document.getElementById('f-emoji').value = '☕';
   populateCatSelect();
   document.getElementById('item-modal').classList.add('open');
@@ -3550,6 +3560,7 @@ function openEditModal(id) {
   document.getElementById('modal-title').textContent = 'Ürünü Düzenle';
   document.getElementById('f-name').value = item.name;
   document.getElementById('f-price').value = item.price;
+  document.getElementById('f-vat').value = item.vatRate ?? '';
   document.getElementById('f-emoji').value = item.emoji || '☕';
   populateCatSelect(item.cat);
   document.getElementById('item-modal').classList.add('open');
@@ -3575,12 +3586,15 @@ function saveItem() {
     if (!newCat) return;
     cat = newCat.trim();
   }
+  const vatRate = Number(document.getElementById('f-vat').value);
   if (editingId) {
     const item = getItemById(editingId);
     item.name = name; item.price = price; item.cat = cat; item.emoji = emoji;
+    if (vatRate) item.vatRate = vatRate;
+    else delete item.vatRate;
     showToast('✅ Ürün güncellendi');
   } else {
-    menu.push({id: nextId(), cat, name, price, emoji, season: getActiveSeason()});
+    menu.push({id: nextId(), cat, name, price, emoji, season: getActiveSeason(), ...(vatRate ? {vatRate} : {})});
     showToast('✅ Ürün eklendi');
   }
   save();
@@ -4096,7 +4110,7 @@ function billRow(line, qty, adjust, max) {
   const name = document.createElement('strong');
   name.textContent = line.name;
   const meta = document.createElement('small');
-  meta.textContent = [line.scoops?.map(sc => sc.name).join(', '),fmt(line.actualPrice ?? line.price),max !== undefined ? max + ' adet açık' : ''].filter(Boolean).join(' · ');
+  meta.textContent = [line.scoops?.map(sc => sc.name).join(', '),fmt(line.actualPrice ?? line.price),line.vatRate ? 'KDV %' + line.vatRate : '',max !== undefined ? max + ' adet açık' : ''].filter(Boolean).join(' · ');
   info.append(name,meta);
   const stepper = makeStepper(qty,line.name,adjust);
   if (max !== undefined) {
@@ -4146,7 +4160,7 @@ function finishTablePicker(accept) {
     if (!additions.length) return;
     for (const line of additions) {
       const existing = !line.type && editLines.find(l => !l.type && l.itemId === line.itemId &&
-        l.price === line.price && l.name === line.name && l.actualPrice === undefined);
+        l.price === line.price && l.name === line.name && l.vatRate === line.vatRate && l.actualPrice === undefined);
       if (existing) existing.qty += line.qty;
       else editLines.push(line);
     }

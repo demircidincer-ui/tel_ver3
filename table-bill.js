@@ -3,6 +3,11 @@
 const tableBill = (() => {
   const cents = n => Math.round(Number(n) * 100);
   const lineSum = lines => lines.reduce((sum,x) => sum + cents(x.actualPrice ?? x.price) * x.qty, 0);
+  function itemVatRate(item) {
+    if (item.vatRate === 10 || item.vatRate === 20) return item.vatRate;
+    const category = String(item.cat || '').trim().toLocaleLowerCase('tr-TR');
+    return /^(alkol|alkollü|kokteyl|kokteyller)(?:$|[\s/–-])/.test(category) ? 20 : 10;
+  }
   function split(order, quantities) {
     if (!Array.isArray(quantities) || quantities.length !== order.items.length) return null;
     const taken = [], left = [];
@@ -43,5 +48,5 @@ const tableBill = (() => {
       discount:(lineSum(part.left)-cents(part.balance))/100,billRevision:(order.billRevision||0)+1,
       portions:{...order.portions,[entry.operationId]:receipt}};
   }
-  return {cents,lineSum,split,views,current,settle};
+  return {cents,lineSum,itemVatRate,split,views,current,settle};
 })();
