@@ -1,6 +1,6 @@
 import { initializeApp } from './firebase-app.js';
-import { getAuth, signInWithEmailAndPassword, signOut } from './firebase-auth.js';
-import { getDatabase, connectDatabaseEmulator, forceWebSockets, ref, runTransaction } from './firebase-database.js';
+import { getAuth, browserLocalPersistence, setPersistence, signInWithEmailAndPassword, signOut } from './firebase-auth.js';
+import { getDatabase, connectDatabaseEmulator, forceWebSockets, ref, get, runTransaction } from './firebase-database.js';
 
 const project = @PROJECT@, databaseURL = @URL@, origin = @ORIGIN@;
 const local = @LOCAL@, allowed = @UID@;
@@ -13,6 +13,11 @@ function stop() {
 
 async function authenticate(auth) {
   await auth.authStateReady();
+  // Keep the Firebase session across launches without storing the password.
+  await setPersistence(auth, browserLocalPersistence).catch(() => {
+    // Retain the SDK's existing persistence if local storage is unavailable.
+    console.warn('Kalıcı oturum için tarayıcı depolamasını kontrol edin.');
+  });
   if (auth.currentUser?.uid !== allowed) {
     gate.innerHTML = `<form><strong>Aşina TEST</strong><br>
       <input type="email" placeholder="Test e-postası" required autocomplete="username"><br>
@@ -32,7 +37,11 @@ async function authenticate(auth) {
       };
     });
   }
-  window.testLogout = async () => { await signOut(auth); location.reload(); };
+  window.testLogout = async () => {
+    if (!confirm('Bu cihazdaki test oturumu kapatılsın mı? Tekrar giriş gerekecek.')) return;
+    await signOut(auth);
+    location.reload();
+  };
 }
 
 export async function start() {
@@ -54,12 +63,24 @@ export async function start() {
   forceWebSockets();
   const db = getDatabase(app);
   if (local) connectDatabaseEmulator(db,'127.0.0.1',9000);
-  // Never replace an existing menu, including after a reconnect.
-  if (!navigator.onLine) { gate.close(); return db; }
-  await runTransaction(ref(db,'menu'), old => old === null ? {
-    id_1:{id:1,name:'Test Salep',cat:'Mevsime Özel',season:'tüm',price:200,emoji:'☕'},
-    id_2:{id:2,name:'Test Çay',cat:'Mevsime Özel',season:'tüm',price:50,emoji:'🫖'}
-  } : undefined, {applyLocally:false});
+  if (navigator.onLine) await installCatalog(db);
   gate.close();
   return db;
+}
+
+// One-time, test-only snapshot. Keep previous test settings for recovery.
+// Read the marker first so subsequent launches never download the full database.
+async function installCatalog(db) {
+  if ((await get(ref(db,'catalogImport/v1'))).exists()) return;
+  const catalog = await (await fetch('./catalog.json')).json();
+  if (Object.keys(catalog.menu).length !== 95 || Object.keys(catalog.tables).length !== 13) stop();
+  await runTransaction(ref(db), current => {
+    const data = current || {};
+    if (data.catalogImport?.v1) return;
+    const previous = {menu:data.menu ?? null, tables:data.tables ?? null,
+      catOrder:data.settings?.catOrder ?? null, catEmojis:data.settings?.catEmojis ?? null};
+    return {...data, menu:catalog.menu, tables:catalog.tables,
+      settings:{...data.settings,catOrder:catalog.settings.catOrder,catEmojis:catalog.settings.catEmojis},
+      catalogImport:{...data.catalogImport,v1:{previous,installedAt:Date.now()}}};
+  }, {applyLocally:false});
 }

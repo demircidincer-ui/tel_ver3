@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
 import os, json
+from pathlib import Path
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROME'))
     p=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
@@ -8,14 +9,29 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e:errors.append(e.stack[:240]))
     p.route('https://**/*',lambda r:r.abort())
     url='http://127.0.0.1:4173/'
+    root='http://127.0.0.1:9000/.json?ns=demo-asina-test-default-rtdb'
+    old={'menu':{'id_1':{'name':'Test Salep'}},'settings':{'iceSpk':16},'tables':{'old':'Örnek'}}
+    assert p.request.put(root,data=old).ok
     p.goto(url)
     p.locator('#device-name-input').fill('Test Telefon')
     p.locator('.device-btn').click()
     assert p.evaluate('FB_DB.app.options.projectId')=='demo-asina-test'
-    p.get_by_text('Test Salep',exact=True).first.click()
+    p.locator('.cat-chip[data-cat="Tazeler"]').click()
+    p.get_by_text('Portakal suyu',exact=True).first.click()
     p.locator('#cart-review-btn').click()
     assert p.locator('#sc-gross').inner_text()=='200 ₺'
+    catalog=json.loads(Path('staging/catalog.json').read_text())
+    db=p.request.get(root).json()
+    assert db['menu']==catalog['menu'] and db['tables']==catalog['tables']
+    assert db['settings']==dict(catalog['settings'],iceSpk=16)
+    assert db['catalogImport']['v1']['previous']['menu']==old['menu']
+    assert p.evaluate('getActiveMenu().length')==75
+    p.evaluate("setSeason('kış')")
+    assert p.evaluate('getActiveMenu().length')==37
+    p.evaluate("setSeason('yaz')")
+    print('95 ürün, 13 masa, mevsimler ve eski menü yedeği OK')
     before = p.evaluate("window._orders?.length || 0")
+    p.locator('#sc-masa-list button').first.click()
     p.locator('#sc-send-btn').click()
     def wait(expr):
         for _ in range(80):
@@ -76,9 +92,12 @@ with sync_playwright() as pw:
     p.evaluate("navigator.serviceWorker.ready.then(()=>true)")
     p.reload()
     wait("!!window.FB_DB && !!navigator.serviceWorker.controller")
+    wait('window._tables?.length===13')
     p.context.set_offline(True)
-    p.get_by_text('Test Salep',exact=True).first.click()
+    p.locator('.cat-chip[data-cat="Tazeler"]').click()
+    p.get_by_text('Portakal suyu',exact=True).first.click()
     p.locator('#cart-review-btn').click()
+    p.locator('#sc-masa-list button').first.click()
     p.locator('#sc-send-btn').click()
     wait("document.querySelector('#queued-orders').childElementCount===1")
     p.reload()
@@ -90,7 +109,7 @@ with sync_playwright() as pw:
     wait("!!window.FB_DB && !document.querySelector('#queued-orders').childElementCount")
     print('Çevrimdışı kuyruk ve yeniden bağlantı OK')
     p.goto(url+'admin.html')
-    wait('window._appReady && window._menu?.length===2')
+    wait('window._appReady && window._menu?.length===95')
     p.get_by_text('📋 Siparişler',exact=True).click()
     wait('window._allOrdersFull?.length===2')
     p.evaluate("manualPayments.setConnected(false); manualPayments.record(_allOrdersFull.find(o=>o.status==='pending'),'nakit',200)")

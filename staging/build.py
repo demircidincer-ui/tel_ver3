@@ -50,6 +50,7 @@ manifest.update(name='Aşina TEST',short_name='Aşina TEST',id='/index.html',sco
 write(web/'manifest.json',manifest)
 for icon in ['icon-192.png','icon-512.png','apple-touch-icon.png']:
     shutil.copy(Path("staging/icons") / icon, web)
+shutil.copy('staging/catalog.json',web)
 guard=Path('staging/start.js').read_text()
 for key,val in dict(PROJECT=project,UID=uid,ORIGIN=origin,URL=url,LOCAL=local).items():
     guard=guard.replace('@'+key+'@',json.dumps(val))
@@ -60,8 +61,11 @@ for file in ['index.html','admin.html']:
         "import { start } from './start.js';\nconst db = await start();",html,flags=re.S)
     if n!=1: sys.exit('Firebase başlangıcı tanınmadı')
     if file=='admin.html':
+        html=re.sub(r'.*onclick="doLogout\(\)".*','',html)
+        if not local:
+            html=html.replace('</body>', '<button class="logoutbtn" onclick="window.testLogout()">Test oturumunu kapat</button></body>')
         html=re.sub(r'function getAdminPass.*?// ── UTILS',"""function doLogin() {}
-function doLogout() { window.testLogout(); }
+function doLogout() { location.href='./index.html'; }
 // ── UTILS""",html,flags=re.S)
         html=re.sub(r'function openPassModal.*?// ── MASA','function closePassModal() {}\n// ── MASA',html,flags=re.S)
         html=re.sub(r'.*onclick="openPassModal\(\)".*','',html)
@@ -71,6 +75,9 @@ document.querySelector('#login').style.display='none';
 document.querySelector('#app').style.display='block';
 window._appReady=true;
 renderMenuCatChips(); renderMenuTable();""")
+    else:
+        html=html.replace('window._menuMapDirty = true; // lookup', '''if (window._menu) localStorage.setItem('asina_menu',JSON.stringify(window._menu));
+  window._menuMapDirty = true; // lookup''')
     html=html.replace('<meta charset="UTF-8">',f'<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="{policy}">')
     html=html.replace('content="Aşına"','content="Aşina TEST"').replace('content="Aşına POS"','content="Aşina TEST"')
     html=re.sub('<title>.*?</title>','<title>Aşina TEST</title>',html,count=1)
