@@ -208,6 +208,7 @@ tr:hover td{background:var(--bg);}
     <button class="tab" onclick="switchTab('orders',this)">📋 Siparişler</button>
     <button class="tab" onclick="switchTab('expenses',this)">Gider Kayıtları</button>
     <button class="tab" onclick="switchTab('expense-menu',this)">Gider Menüsü</button>
+    <button class="tab" onclick="switchTab('staff',this)">Personel</button>
     <button class="tab" onclick="switchTab('devices',this)">📱 Cihazlar<span class="tab-badge" id="devices-tab-badge" style="display:none"></span></button>
   </div>
 
@@ -289,6 +290,11 @@ tr:hover td{background:var(--bg);}
     </div>
 
     <!-- CİHAZLAR -->
+    <div class="screen" id="scr-staff" style="display:none">
+      <label>İşletme günü <input type="date" id="staff-date" onchange="staff.open()" style="padding:8px;font:inherit"></label>
+      <p style="margin:12px 0">Gün 02.00’de başlar. Net satışlar siparişi açan kişiye yazılır.</p>
+      <div id="staff-list" aria-live="polite"></div>
+    </div>
     <div class="screen" id="scr-devices" style="display:none">
       <div class="tcard">
         <div class="thead">
@@ -471,11 +477,12 @@ tr:hover td{background:var(--bg);}
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn);
 </script>
-<script src="./table-bill.js?v=34"></script>
-<script src="./expense-catalog.js?v=34"></script>
-<script src="./payments.js?v=34"></script>
+<script src="./table-bill.js?v=35"></script>
+<script src="./expense-catalog.js?v=35"></script>
+<script src="./payments.js?v=35"></script>
 <!-- FIREBASE -->
-<script src="./live-orders.js?v=34"></script>
+<script src="./staff.js?v=35"></script>
+<script src="./live-orders.js?v=35"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, onChildRemoved, remove, update,
@@ -535,8 +542,9 @@ onValue(ref(db, 'settings'), snap => {
   }
 }, err => console.error('settings:', err));
 
+window.watchVisits=(day,fn)=>onValue(ref(db,'attendance/'+day),fn);
 // Devices
-onValue(ref(db, 'devices'), snap => {
+onValue(ref(db, 'staffDevices'), snap => {
   const val = snap.val();
   // Firebase key'i id olarak kullan (isimsiz/bozuk kayıtlar için güvenli)
   window._devices = val
@@ -630,6 +638,7 @@ window._allOrdersFull = null;
 let historyStarted = false;
 
 function refreshHistory() {
+  staff.render();
   if (!document.getElementById('scr-orders').classList.contains('active')) return;
   renderOrders();
 }
@@ -688,6 +697,7 @@ function switchTab(name, btn) {
     ensureFullOrders();
   }
   if (name === 'menu')     { renderMenuCatChips(); renderMenuTable(); }
+  if (name === 'staff') staff.open();
   if (name === 'devices')  renderDevices();
   if (name === 'expense-menu') expenseCatalog.renderAdmin();
   if (name === 'expenses') { setExpenseDates(); renderExpenses(); }
@@ -1102,7 +1112,7 @@ function renderDevices() {
   if (!window._devices) {
     if (window.FB_DB && window.FB_REF) {
       import('https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js').then(m => {
-        m.get(m.ref(window.FB_DB, 'devices')).then(snap => {
+        m.get(m.ref(window.FB_DB, 'staffDevices')).then(snap => {
           const val = snap.val();
           window._devices = val
             ? Object.entries(val).map(([key, d]) => ({...d, id: d.id || key}))
@@ -1164,13 +1174,12 @@ function renderDevices() {
     const blockBtn = d.status === 'approved'
       ? `<button class="btn btn-d btn-sm" onclick="blockDevice('${fid}')">🚫</button> `
       : '';
-    const editBtn = `<button class="btn btn-o btn-sm" onclick="openEditDeviceModal('${fid}','${fname.replace(/'/g,"\\'")}')">✏️</button> `;
     const delBtn  = `<button class="btn btn-ghost btn-sm" onclick="deleteDevice('${fid}','${fname.replace(/'/g,"\\'")}')">🗑</button>`;
 
     return `<tr>
       <td style="text-align:center">${onlineDot}</td>
       <td><b>${fname || '<em style="color:var(--muted)">İsimsiz</em>'}</b></td>
-      <td style="white-space:nowrap">${approveBtn}${editBtn}${blockBtn}${delBtn}</td>
+      <td style="white-space:nowrap">${approveBtn}${blockBtn}${delBtn}</td>
       <td>${appBadge}</td>
       <td style="color:var(--muted)">${d.platform||'—'}</td>
       <td style="color:var(--muted);white-space:nowrap">${date}</td>
@@ -1182,21 +1191,21 @@ function renderDevices() {
 function approveDevice(id) {
   const d = (window._devices||[]).find(x => x.id === id);
   if (!confirm('"' + (d?.name||id) + '" onaylansın mı?')) return;
-  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'devices/' + id), {status:'approved'});
+  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'staffDevices/' + id), {status:'approved'});
   toast('✅ Cihaz onaylandı');
 }
 
 function blockDevice(id) {
   const d = (window._devices||[]).find(x => x.id === id);
   if (!confirm('"' + (d?.name||id) + '" engellensin mi?')) return;
-  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'devices/' + id), {status:'blocked'});
+  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'staffDevices/' + id), {status:'blocked'});
   toast('🚫 Cihaz engellendi');
 }
 
 function deleteDevice(id, name) {
   if (!id) { toast('❌ Geçersiz cihaz ID'); return; }
   if (!confirm('"' + (name||id) + '" silinsin mi? Cihaz tekrar kayıt isteyebilir.')) return;
-  window.FB_REMOVE(window.FB_REF(window.FB_DB, 'devices/' + id));
+  window.FB_REMOVE(window.FB_REF(window.FB_DB, 'staffDevices/' + id));
   if (window._devices) window._devices = window._devices.filter(x => x.id !== id);
   renderDevices();
   toast('🗑️ Cihaz silindi');
@@ -1207,7 +1216,7 @@ function cleanupNameless() {
   if (!nameless.length) { toast('İsimsiz cihaz yok'); return; }
   if (!confirm(nameless.length + ' isimsiz cihaz silinsin mi?')) return;
   nameless.forEach(d => {
-    if (d.id) window.FB_REMOVE(window.FB_REF(window.FB_DB, 'devices/' + d.id));
+    if (d.id) window.FB_REMOVE(window.FB_REF(window.FB_DB, 'staffDevices/' + d.id));
   });
   window._devices = (window._devices||[]).filter(d => d.name && d.name.trim());
   renderDevices();
@@ -1223,7 +1232,7 @@ function deleteAllExceptKeep(keepNames) {
   if (!toDelete.length) { toast('Silinecek cihaz yok'); return; }
   if (!confirm(toDelete.length + ' cihaz silinecek. Devam?')) return;
   toDelete.forEach(d => {
-    if (d.id) window.FB_REMOVE(window.FB_REF(window.FB_DB, 'devices/' + d.id));
+    if (d.id) window.FB_REMOVE(window.FB_REF(window.FB_DB, 'staffDevices/' + d.id));
   });
   window._devices = (window._devices||[]).filter(d => {
     const n = (d.name||'').toLowerCase().trim();
@@ -1248,7 +1257,7 @@ function saveDeviceName() {
   if (!_editDeviceId) return;
   const name = document.getElementById('edit-device-name-inp').value.trim();
   if (!name) { alert('İsim boş bırakılamaz'); return; }
-  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'devices/' + _editDeviceId), {name});
+  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'staffDevices/' + _editDeviceId), {name});
   if (window._devices) {
     const d = window._devices.find(x => x.id === _editDeviceId);
     if (d) d.name = name;
@@ -1370,6 +1379,7 @@ document.addEventListener('keydown', e => {
 
 // Cihazlar ekranı açıkken her 30sn'de yenile (heartbeat durumunu göster)
 setInterval(() => {
+  staff.render();
   if (document.getElementById('scr-devices')?.classList.contains('active')) {
     renderDevices();
   }
