@@ -7,13 +7,13 @@ const staff = (() => {
     person = device?.name ? {id:device.profileId || window.FB_DEVICE_ID,name:device.name} : null;
     document.getElementById('staff-name').textContent = person?.name || '';
   }
-  async function mark(exit=false) {
-    if (!person || localStorage.staffEnded) return;
-    const now = Date.now(), who = person;
+  async function mark(who=person) {
+    if (!who || document.hidden) return;
+    const now = Date.now();
     const path = FB_REF(FB_DB,'attendance/'+businessDateStr(new Date(now))+'/'+who.id);
     await FB_TRANSACTION(path, old => {
       if (old?.last > now) return;
-      return {name:who.name,first:old?.first || now,last:now,exit:exit ? now : null};
+      return {...old,name:who.name,first:old?.first || now,last:now};
     },{applyLocally:false});
   }
   function totals(orders,day,visits) {
@@ -66,8 +66,10 @@ const staff = (() => {
       card.className='tcard';
       card.style.cssText='padding:16px;line-height:1.8;overflow-wrap:anywhere';
       add(card,'strong',r.name+' · '+fmt((r.cash+r.card)/100));
-      add(card,'div',v ? 'İlk giriş '+time(v.first)+' · '+(v.exit ? 'Son çıkış '+time(v.exit) :
-        Date.now()-v.last<90000 ? 'Aktif' : 'Son görülme '+time(v.last)) : 'Giriş kaydı yok');
+      if (v) {
+        add(card,'div','İlk bağlantı '+time(v.first)+' · Son görülme '+time(v.last));
+        if (selected===businessDateStr() && Date.now()-v.last<90000) add(card,'small','Çevrimiçi');
+      } else add(card,'div','Bağlantı kaydı yok');
       add(card,'div',r.orders.size+' sipariş · Nakit '+fmt(r.cash/100)+' · Kart '+fmt(r.card/100));
     }
   }

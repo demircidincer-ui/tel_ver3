@@ -124,21 +124,32 @@ with sync_playwright() as pw:
     wait("!!window.FB_DB && !document.querySelector('#queued-orders').childElementCount")
     print('Çevrimdışı kuyruk ve yeniden bağlantı OK')
     wait("staff.current()?.name==='Test Telefon'")
-    p.once('dialog',lambda d:d.accept())
-    p.locator('#staff-name').click()
-    wait("localStorage.staffEnded==='1'")
+    dialogs=[]
+    p.on('dialog',lambda d:(dialogs.append(d.message),d.dismiss()))
+    p.locator('#staff-name').tap()
+    assert not dialogs and p.evaluate("document.querySelector('#staff-name').tagName==='DIV' && window._deviceRegistered")
+    day,uid=p.evaluate("[businessDateStr(),staff.current().id]")
+    def visit(): return p.request.get(root).json()['attendance'][day][uid]
+    old_visit=visit()
+    p.evaluate("localStorage.staffEnded='1'")
     p.reload()
-    p.locator('.device-btn').wait_for()
-    assert p.locator('#device-name-input').input_value()=='Test Telefon'
+    p.locator('#staff-name').wait_for()
+    assert p.locator('#staff-name').inner_text()=='Test Telefon'
+    for _ in range(50):
+        latest=visit()
+        if latest['last']>old_visit['last']: break
+        p.wait_for_timeout(100)
+    assert latest['first']==old_visit['first'] and latest['last']>old_visit['last']
+    assert 'exit' not in latest and p.evaluate("!localStorage.staffEnded")
     p.goto(url+'admin.html')
     wait('window._appReady && window._menu?.length===95')
     p.get_by_text('Personel',exact=True).click()
-    wait("document.getElementById('staff-list').innerText.includes('Son çıkış')")
+    wait("document.getElementById('staff-list').innerText.includes('Son görülme')")
     report=p.locator('#staff-list').inner_text()
-    assert all(t in report for t in ['350,25','Test Telefon · 200','Ada · 150,25','Deniz','İlk giriş']),report
+    assert all(t in report for t in ['350,25','Test Telefon · 200','Ada · 150,25','Deniz','İlk bağlantı']),report
     p.locator('#staff-date').fill('2020-01-01')
     wait("document.getElementById('staff-list').innerText.includes('kayıt yok')")
-    print('Tekil cihaz adı, giriş/çıkış, tarih ve açan kişiye göre parçalı satış OK')
+    print('Tekil cihaz adı, otomatik ilk bağlantı ve son görülme, tarih ve açan kişiye göre parçalı satış OK')
     p.get_by_text('📋 Siparişler',exact=True).click()
     wait('window._allOrdersFull?.length===2')
     p.evaluate("manualPayments.setConnected(false); manualPayments.record(_allOrdersFull.find(o=>o.status==='pending'),'nakit',200)")
