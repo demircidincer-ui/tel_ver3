@@ -481,7 +481,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
 <script src="./expense-catalog.js?v=35"></script>
 <script src="./payments.js?v=35"></script>
 <!-- FIREBASE -->
-<script src="./staff.js?v=35"></script>
+<script src="./staff.js?v=36"></script>
 <script src="./live-orders.js?v=35"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
@@ -500,7 +500,17 @@ window.FB_TRANSACTION = runTransaction; window.FB_DB = db; window.FB_REF = ref; 
 window.FB_UPDATE = update; window.FB_REMOVE = remove; window.FB_PUSH = push;
 window.FB_QUERY = query; window.FB_ORDERBYCHILD = orderByChild; window.FB_STARTAT = startAt; window.FB_GET = get;
 
+let adminConnected=false;
+function markAdminPresence() {
+  if (!adminConnected || !window._appReady || document.hidden) return;
+  const device=window._devices?.find(d=>d.id===localStorage.getItem('asina_device_id'));
+  if (device?.profileId) staff.mark({id:device.profileId,name:device.name}).catch(console.warn);
+}
+setInterval(markAdminPresence,30000);
+document.addEventListener('visibilitychange',markAdminPresence);
 onValue(ref(db, '.info/connected'), snap => {
+  adminConnected=snap.val()===true;
+  markAdminPresence();
   manualPayments.setConnected(snap.val() === true);
   const ok = snap.val() === true;
   const dot = document.getElementById('conn-dot');
@@ -550,6 +560,10 @@ onValue(ref(db, 'staffDevices'), snap => {
   window._devices = val
     ? Object.entries(val).map(([key, d]) => ({...d, id: d.id || key}))
     : [];
+  if (!window.adminDeviceLoaded) {
+    window.adminDeviceLoaded=true;
+    markAdminPresence();
+  }
   const pendingCount = window._devices.filter(d => d.status === 'pending').length;
   const badge = document.getElementById('devices-tab-badge');
   if (badge) { badge.textContent = pendingCount; badge.style.display = pendingCount > 0 ? 'inline-block' : 'none'; }
@@ -589,6 +603,7 @@ function doLogin() {
     document.getElementById('login').style.display = 'none';
     document.getElementById('app').style.display   = 'block';
     window._appReady = true;
+    markAdminPresence();
     renderMenuCatChips(); renderMenuTable();
   } else {
     document.getElementById('lerr').textContent = 'Şifre hatalı';
