@@ -23,12 +23,8 @@ else:
 PY
 )
 tmp=$(mktemp -d)
-git archive b8aa3d142bd4df428110a404fa1f1461b1a8c1ec | tar -x -C "$tmp"
+git archive HEAD | tar -x -C "$tmp"
 cd "$tmp"
-if ! command -v convert >/dev/null || ! convert -list font | grep 'Font: DejaVu-Sans-Bold$' >/dev/null; then
-  sudo apt-get update -qq
-  sudo apt-get install -y imagemagick fonts-dejavu-core
-fi
 python3 staging/build.py "$project" "$uid"
 cd out-test
 npx --yes firebase-tools@16.0.1 deploy --only hosting --project "$project"

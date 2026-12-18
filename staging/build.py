@@ -1,6 +1,6 @@
 """Run from repository root. No live deployment or database credentials."""
 from pathlib import Path
-import json, re, shutil, sys, hashlib, subprocess, urllib.request
+import json, re, shutil, sys, hashlib, urllib.request
 
 project, uid = sys.argv[1:]
 local = project == 'demo-asina-test'
@@ -49,9 +49,7 @@ manifest.update(name='Aşina TEST',short_name='Aşina TEST',id='/index.html',sco
                 description='Deneme ortamı')
 write(web/'manifest.json',manifest)
 for icon in ['icon-192.png','icon-512.png','apple-touch-icon.png']:
-    subprocess.run(['convert',icon,'-fill','#ff9800','-colorize','40%','-gravity','center',
-                    '-font','DejaVu-Sans-Bold','-pointsize','36','-undercolor','#ff9800','-fill','black',
-                    '-annotate','0',' TEST ',str(web/icon)],check=True)
+    shutil.copy(Path("staging/icons") / icon, web)
 guard=Path('staging/start.js').read_text()
 for key,val in dict(PROJECT=project,UID=uid,ORIGIN=origin,URL=url,LOCAL=local).items():
     guard=guard.replace('@'+key+'@',json.dumps(val))

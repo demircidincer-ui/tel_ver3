@@ -2,7 +2,7 @@
 
 ## Test sürümünü yayınla
 
-Üstte asina-pos-test seçili olmalı. Bu komut test hesabını doğrular ve yalnızca test Hosting sitesini günceller. Gerekirse ImageMagick ve yazı tiplerini kurar. Veritabanı kurallarını değiştirmez.
+Üstte asina-pos-test seçili olmalı. Bu komut test hesabını doğrular ve yalnızca test Hosting sitesini günceller. Test ikonları pakete dahildir. Veritabanı kurallarını değiştirmez.
 
 ```sh
 bash kur

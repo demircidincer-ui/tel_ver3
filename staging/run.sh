@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Run in a clean checkout with Python, Playwright Chromium, Java 21 and ImageMagick.
+# Run in a clean checkout with Python, Playwright Chromium, and Java 21.
 if python staging/build.py asina-pos test-user; then exit 1; fi
 python staging/build.py demo-asina-test test-user
 tmp=$(mktemp -d)
