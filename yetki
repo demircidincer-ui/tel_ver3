@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Bir defalık kurulum. Google Cloud Shell'de test projesi sahibi çalıştırır.
+set -euo pipefail
+project=asina-pos-test
+number=198290889992
+pool=asina-gh-test
+provider=github-staging
+account=asina-hosting
+sa="$account@$project.iam.gserviceaccount.com"
+resource="projects/$number/locations/global/workloadIdentityPools/$pool"
+principal="principalSet://iam.googleapis.com/$resource/attribute.repository_id/1205249762"
+if [[ "$(gcloud config get-value project)" != "$project" ]]; then
+  echo "Yalnızca asina-pos-test seçiliyken çalışır."
+  exit 1
+fi
+gc() { gcloud --quiet --project="$project" "$@" >/dev/null; }
+[[ "$(gcloud projects describe "$project" --format='value(projectNumber)')" == "$number" ]] || exit 1
+if [[ "${1:-}" == kapat ]]; then
+  gc projects remove-iam-policy-binding "$project" --member="serviceAccount:$sa" --role=roles/firebasehosting.admin --condition=None
+  echo "Test yayın yetkisi kaldırıldı."
+  exit
+fi
+echo "Aşina TEST için kısa süreli GitHub erişimi hazırlanıyor."
+gc services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
+gc iam service-accounts describe "$sa" 2>/dev/null || gc iam service-accounts create "$account"
+pools() { gc iam workload-identity-pools "$@"; }
+pools describe "$pool" --location=global 2>/dev/null || pools create "$pool" --location=global
+condition="assertion.repository_id=='1205249762' && assertion.repository_owner_id=='266873711' && assertion.ref=='refs/heads/staging' && assertion.event_name=='push' && assertion.workflow_ref=='demircidincer-ui/tel_ver3/.github/workflows/asina-test.yml@refs/heads/staging'"
+args=("$provider" --location=global --workload-identity-pool="$pool")
+op=create-oidc
+if pools providers describe "${args[@]}" 2>/dev/null; then op=update-oidc; fi
+pools providers "$op" "${args[@]}" --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
+  --attribute-condition="$condition"
+gc iam service-accounts add-iam-policy-binding "$sa" --role=roles/iam.workloadIdentityUser --member="$principal" --condition=None
+gc projects add-iam-policy-binding "$project" --member="serviceAccount:$sa" --role=roles/firebasehosting.admin --condition=None
+echo "Aşina TEST yayın yetkisi hazır."
