@@ -1,7 +1,7 @@
 name: Aşina izole testler
 on:
   push:
-    branches: ['feature/**', 'fix/**']
+    branches: ['feature/**', 'fix/**', 'staging']
 permissions:
   contents: read
 jobs:
@@ -9,10 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
           java-version: '21'
@@ -20,3 +20,41 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
           bash staging/run.sh
+      - run: |
+          bash -n yetki
+          python staging/package.py
+          python staging/guard.py
+
+  publish:
+    needs: test
+    if: github.repository_id == '1205249762' && github.ref == 'refs/heads/staging' && !github.event.created && !github.event.deleted
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: asina-test-hosting
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 staging/package.py
+      - name: Güncelliği kontrol et
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/demircidincer-ui/tel_ver3/commits/staging --jq .sha)" = "$GITHUB_SHA"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          project_id: asina-pos-test
+          workload_identity_provider: projects/198290889992/locations/global/workloadIdentityPools/asina-gh-test/providers/github-staging
+          service_account: asina-hosting@asina-pos-test.iam.gserviceaccount.com
+      - working-directory: out-test
+        run: npx --yes firebase-tools@16.0.1 deploy --only hosting --project asina-pos-test --non-interactive
+      - run: |
+          for attempt in 1 2 3 4; do
+            python3 staging/package.py verify && exit 0
+            sleep 10
+          done
+          exit 1
