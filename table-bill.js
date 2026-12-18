@@ -34,7 +34,13 @@ const tableBill = (() => {
       order.ts === expected.ts && order.total === expected.total &&
       (order.billRevision || 0) === (expected.billRevision || 0);
   }
+  function validMoney(n) {
+    return Number.isFinite(n) && n >= 0 && Number.isSafeInteger(cents(n)) && Math.abs(n-cents(n)/100)<1e-8;
+  }
   function settle(order, entry) {
+    if (!order || !['kart','nakit'].includes(entry.method) || !validMoney(entry.amount) ||
+        !validMoney(entry.gross) || !validMoney(order.total) ||
+        entry.gross !== (order.grossTotal ?? order.total) || entry.amount > entry.gross) return;
     if (!current(order,{id:entry.orderId,ts:entry.orderTs,total:entry.expectedTotal,billRevision:entry.revision})) return;
     const paid = {paymentMethod:entry.method,paidTime:entry.paidTime,paidTs:entry.paidTs,paymentOperationId:entry.operationId};
     if (!entry.quantities) return {...order,...paid,status:'paid',total:entry.amount,grossTotal:entry.gross,
@@ -48,5 +54,5 @@ const tableBill = (() => {
       discount:(lineSum(part.left)-cents(part.balance))/100,billRevision:(order.billRevision||0)+1,
       portions:{...order.portions,[entry.operationId]:receipt}};
   }
-  return {cents,lineSum,itemVatRate,split,views,current,settle};
+  return {cents,lineSum,itemVatRate,split,views,current,validMoney,settle};
 })();

@@ -1,5 +1,5 @@
 self.addEventListener('install', e => e.waitUntil(
-  caches.open(version).then(cache => cache.addAll(assets))
+  caches.open(version).then(cache => cache.addAll(assets.map(file=>new Request(new URL(file,self.registration.scope),{cache:"reload"}))))
 ));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys =>
   Promise.all(keys.filter(k => k.startsWith('test-') && k !== 'test-config' && k !== version).map(k => caches.delete(k)))

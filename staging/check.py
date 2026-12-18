@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-import os
+import os, json
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROME'))
     p=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
@@ -34,13 +34,38 @@ with sync_playwright() as pw:
     }""")
     wait("_orders.some(o=>o.id===sample.id && o.total===400)")
     print('Masa değişikliği ve birleştirme OK')
+    p.evaluate("""()=> {
+      const o=_orders.find(x=>x.id===sample.id);
+      for (const amount of [-1,401,NaN,Infinity,0.001,null,'200'])
+        manualPayments.record(o,'kart',amount);
+    }""")
+    assert not p.evaluate("manualPayments.has(sample.id)")
+    p.evaluate("periodOffset=sample.date===todayStr()?0:-1; switchTab('chart',document.querySelector('#nav-btn-chart'))")
+    wait('window._allOrdersForStats?.length===1')
     p.evaluate("manualPayments.record(_orders.find(o=>o.id===sample.id),'kart',200,[1,0])")
     wait("_orders.some(o=>o.id===sample.id && o.total===200 && o.portions)")
     wait("!manualPayments.has(sample.id)")
     p.evaluate("""()=>{const o=_orders.find(x=>x.id===sample.id);
-      manualPayments.record(o,'nakit',200); manualPayments.record(o,'nakit',200)}""")
+      manualPayments.record(o,'nakit',150.25); manualPayments.record(o,'nakit',150.25)}""")
     wait("_orders.some(o=>o.id===sample.id && o.status==='paid')")
-    assert p.evaluate("tableBill.views(_orders.find(x=>x.id===sample.id)).map(x=>x.total)")==[200,200]
+    assert p.evaluate("tableBill.views(_orders.find(x=>x.id===sample.id)).map(x=>x.total)")==[150.25,200]
+    wait("window._lastChartData?.stats.totalRev===350.25")
+    assert p.evaluate("_lastChartData.stats.orderCount===1 && _lastChartData.bars.reduce((s,b)=>s+b.value,0)===350.25")
+    assert p.evaluate("buildSalesFromOrders([{id:'x',status:'paid',total:1,items:Array(3).fill({price:1,qty:1})}]).map(x=>x.total)")==[0.33,0.34,0.33]
+    with p.expect_download() as report:
+        p.evaluate("exportCSV(_lastChartData)")
+    assert report.value.path().read_text().count('"350.25"') >= 3
+    second=browser.new_page()
+    second.route('https://**/*',lambda r:r.abort())
+    second.goto(url)
+
+    p.evaluate("document.querySelector('#spk-overlay-input').value='19'; confirmSpk()")
+    wait("window.sharedSpk===19")
+    for _ in range(80):
+        if second.evaluate("window.sharedSpk===19"): break
+        second.wait_for_timeout(100)
+    else: raise AssertionError('Ayar eşitlenmedi')
+    second.close()
     print('Parçalı ödeme ve çift çağrı OK')
     p.evaluate("""async()=>{
       await FB_SET(FB_REF(FB_DB,'expenses/example'),{category:'Test',date:todayStr(),amount:55,quantity:1,unitPrice:55,unit:'adet',product:'Test',id:'example',ts:Date.now()});
@@ -58,11 +83,20 @@ with sync_playwright() as pw:
     wait("document.querySelector('#queued-orders').childElementCount===1")
     p.reload()
     wait("document.querySelector('#queued-orders').childElementCount===1")
+    with p.expect_download() as download:
+        p.locator('#pending-backup').click()
+    assert json.loads(download.value.path().read_text())['orders'][0]['total']==200
     p.context.set_offline(False)
     wait("!!window.FB_DB && !document.querySelector('#queued-orders').childElementCount")
     print('Çevrimdışı kuyruk ve yeniden bağlantı OK')
     p.goto(url+'admin.html')
     wait('window._appReady && window._menu?.length===2')
+    p.get_by_text('📋 Siparişler',exact=True).click()
+    wait('window._allOrdersFull?.length===2')
+    p.evaluate("manualPayments.setConnected(false); manualPayments.record(_allOrdersFull.find(o=>o.status==='pending'),'nakit',200)")
+    with p.expect_download() as recovery:
+        p.locator('#pending-backup').click()
+    assert json.loads(recovery.value.path().read_text())['payments'][0]['amount']==200
     assert not errors, errors
     print('Yönetim OK')
     browser.close()

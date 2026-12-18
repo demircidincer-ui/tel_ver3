@@ -1,46 +1,20 @@
-const CACHE = 'asina-v33';
-const ASSETS = [
-  './',
-  './index.html',
-  './payments.js?v=13',
-  './table-bill.js?v=3',
-  './expense-catalog.js?v=8',
-  './order-merge.js',
-  './order-queue.js',
-  './live-orders.js?v=10',
-  'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap'
-];
-
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS).catch(() => {}))
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
+const version = 'asina-v34';
+const assets = ['index.html','admin.html','payments.js','table-bill.js','expense-catalog.js',
+  'order-merge.js','order-queue.js','live-orders.js','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png'];
+self.addEventListener('install', e => e.waitUntil(
+  caches.open(version).then(cache=>cache.addAll(assets.map(file=>
+    new Request(new URL(file,self.registration.scope),{cache:'reload'}))))
+));
+// Açık kasaları yeniden yüklemeden, son sekme kapandığında sürüm değiştir.
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys =>
+  Promise.all(keys.filter(k=>/^asina-v[0-9]+$/.test(k) && k!==version).map(k=>caches.delete(k)))
+)));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then(cached => {
-      const net = fetch(e.request).then(res => {
-        if (res && res.status === 200) {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || net;
-    })
-  );
+  const scope = self.registration.scope;
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(scope)) return;
+  const file = e.request.url.slice(scope.length).split('?')[0] || 'index.html';
+  if (!assets.includes(file)) return;
+  e.respondWith(caches.open(version).then(async cache => (await cache.match(file)) || fetch(e.request)));
 });
 
 // Push bildirimi (uygulama kapalıyken FCM üzerinden gelir)

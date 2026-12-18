@@ -467,11 +467,15 @@ tr:hover td{background:var(--bg);}
 
 <div class="toast" id="toast"></div>
 
-<script src="./table-bill.js?v=3"></script>
-<script src="./expense-catalog.js?v=8"></script>
-<script src="./payments.js?v=12"></script>
+<script>
+if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn);
+</script>
+<script src="./table-bill.js?v=34"></script>
+<script src="./expense-catalog.js?v=34"></script>
+<script src="./payments.js?v=34"></script>
 <!-- FIREBASE -->
-<script src="./live-orders.js?v=10"></script>
+<script src="./live-orders.js?v=34"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, onChildRemoved, remove, update,
@@ -510,6 +514,8 @@ onValue(ref(db, 'menu'), snap => {
 // geçmiş çekilir (bkz. ensureFullOrders / getOrders aşağıda).
 const _liveCutoff = new Date(); _liveCutoff.setDate(_liveCutoff.getDate() - 21);
 const _liveCutoffStr = _liveCutoff.getFullYear() + '-' + String(_liveCutoff.getMonth()+1).padStart(2,'0') + '-' + String(_liveCutoff.getDate()).padStart(2,'0');
+window.watchHistory = state => watchOrders(ref(db,'orders'),
+  {onValue,onChildAdded,onChildChanged,onChildRemoved},state);
 watchOrders(query(ref(db, 'orders'), orderByChild('date'), startAt(_liveCutoffStr)),
   {onValue, onChildAdded, onChildChanged, onChildRemoved}, {
   list: () => window._orders,
@@ -576,7 +582,6 @@ function doLogin() {
     document.getElementById('app').style.display   = 'block';
     window._appReady = true;
     renderMenuCatChips(); renderMenuTable();
-    setTodayDates();
   } else {
     document.getElementById('lerr').textContent = 'Şifre hatalı';
     document.getElementById('pw').value = '';
@@ -617,36 +622,28 @@ function businessDateStr(d) {
   if (bd.getHours() < BUSINESS_DAY_CUTOFF_HOUR) bd.setDate(bd.getDate() - 1);
   return localDateStr(bd);
 }
-function setTodayDates() {
-  const t = todayStr();
-  const d30 = new Date(); d30.setDate(d30.getDate()-30);
-  document.getElementById('date-from').value = d30.toISOString().slice(0,10);
-  document.getElementById('date-to').value = t;
-}
-
 function getMenu()   { return window._menu   || []; }
 function getOrders() { return (window._allOrdersFull || window._orders || []).flatMap(tableBill.views); }
 
-// ── TAM SİPARİŞ GEÇMİŞİ ─────────────────────────────────────────────────────
-// window._orders artık sadece son 21 günü içeriyor (bkz. yukarıdaki onValue).
-// "Siparişler" sekmesi için TÜM geçmiş gerekli — bu yüzden o sekme açıldığında
-// (ve açık kaldığı sürece periyodik olarak) ayrı, tek seferlik bir Firebase
-// okuması yapılır; sürekli açık bir dinleyici değil.
+// İlk açılışta geçmişi yükle, sonra yalnızca değişen siparişleri işle.
 window._allOrdersFull = null;
-async function ensureFullOrders(force) {
-  if (window._allOrdersFull && !force) return;
-  if (!window.FB_GET || !window.FB_DB || !window.FB_REF) return;
-  try {
-    const snap = await window.FB_GET(window.FB_REF(window.FB_DB, 'orders'));
-    const val = snap.val();
-    const list = val ? Object.values(val).sort((a,b) => (b.ts||0)-(a.ts||0)) : [];
-    list.forEach(o => { if (!o.status) o.status = 'paid'; });
-    window._allOrdersFull = list;
-  } catch (e) {
-    console.error('Tüm sipariş geçmişi alınamadı:', e);
-  }
-}
+let historyStarted = false;
 
+function refreshHistory() {
+  if (!document.getElementById('scr-orders').classList.contains('active')) return;
+  renderOrders();
+}
+function ensureFullOrders() {
+  if (!historyStarted && window.watchHistory) {
+    historyStarted = true;
+    window.watchHistory({
+      list: () => window._allOrdersFull,
+      initial(list) { window._allOrdersFull = list; refreshHistory(); },
+      changed: refreshHistory
+    });
+  }
+  refreshHistory();
+}
 let menuSort = {key:'name', dir:1};
 let ordSort  = {key:'date', dir:-1};
 
@@ -681,19 +678,14 @@ function getItemEmoji(id) {
   return it ? (it.emoji||'☕') : '☕';
 }
 
-let _ordersRefreshTimer = null;
 function switchTab(name, btn) {
   document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   const scr = document.getElementById('scr-'+name);
   if (scr) { scr.classList.add('active'); scr.style.display = ''; }
   btn.classList.add('active');
-  if (_ordersRefreshTimer) { clearInterval(_ordersRefreshTimer); _ordersRefreshTimer = null; }
   if (name === 'orders') {
-    renderOrders();
-    ensureFullOrders().then(renderOrders);
-    // Sekme açık kaldığı sürece 45sn'de bir tam geçmiş tazelenir (sürekli değil)
-    _ordersRefreshTimer = setInterval(() => ensureFullOrders(true).then(renderOrders), 45000);
+    ensureFullOrders();
   }
   if (name === 'menu')     { renderMenuCatChips(); renderMenuTable(); }
   if (name === 'devices')  renderDevices();
@@ -702,35 +694,6 @@ function switchTab(name, btn) {
   if (name === 'masa')     renderMasaList();
 }
 
-// ── DASHBOARD ──
-function renderDash() {
-  const orders  = getOrders();
-  const today   = todayStr();
-  const todayOrd = orders.filter(o => o.date === today && o.status === 'paid');
-  const pendingOrd = orders.filter(o => o.status === 'pending');
-  const todayRev = todayOrd.reduce((s,o) => s+o.total, 0);
-  const totalRev = orders.filter(o=>o.status==='paid').reduce((s,o) => s+o.total, 0);
-
-  document.getElementById('dash-stats').innerHTML = `
-    <div class="scard"><div class="sval">${fmt(todayRev)}</div><div class="slbl">Bugünkü Ciro</div></div>
-    <div class="scard"><div class="sval">${todayOrd.length}</div><div class="slbl">Bugün Sipariş</div></div>
-    <div class="scard"><div class="sval" style="color:var(--g)">${pendingOrd.length}</div><div class="slbl">Bekleyen Sipariş</div></div>
-    <div class="scard"><div class="sval">${fmt(totalRev)}</div><div class="slbl">Toplam Ciro</div></div>
-  `;
-
-  const recent = orders.slice(0,10);
-  document.getElementById('dash-orders').innerHTML = recent.length
-    ? recent.map(o => `<tr>
-        <td><b style="color:var(--p)">${o.id}</b></td>
-        <td style="color:var(--muted)">${o.date} ${o.time||''}</td>
-        <td>${(o.items||[]).map(it=>`${it.emoji||'☕'} ${it.name}`).join(', ').slice(0,60)}</td>
-        <td><b>${fmt(o.total)}</b></td>
-        <td><span class="badge badge-${o.status}">${o.status==='paid'?'Ödendi':'Bekliyor'}</span></td>
-      </tr>`).join('')
-    : `<tr><td colspan="5" class="empty">Henüz sipariş yok</td></tr>`;
-}
-
-// ── SİPARİŞLER ──
 function renderOrders() {
   const filter    = document.getElementById('ord-filter')?.value || 'all';
   const payFilter = document.getElementById('ord-pay-filter')?.value || 'all';
@@ -861,69 +824,6 @@ async function deleteOrder(orderId) {
   if (window._orders)        window._orders        = window._orders.filter(o => o.id !== orderId);
   renderOrders();
   toast('🗑️ Sipariş silindi');
-}
-
-// ── SATIŞLAR ──
-function getSalesFiltered() {
-  const from = document.getElementById('date-from')?.value || '';
-  const to   = document.getElementById('date-to')?.value   || todayStr();
-  return getOrders().filter(o => o.status==='paid' && o.date >= from && o.date <= to);
-}
-
-function renderSalesTable() {
-  const paid = getSalesFiltered();
-  const rows = [];
-  paid.forEach(o => {
-    (o.items||[]).forEach(it => {
-      rows.push({date:o.date, orderId:o.id, name:it.name, emoji:it.emoji||'☕', qty:it.qty, price:it.price, total:it.price*it.qty});
-    });
-  });
-  rows.sort((a,b) => b.date.localeCompare(a.date));
-
-  const totalRev = rows.reduce((s,r)=>s+r.total, 0);
-  const totalQty = rows.reduce((s,r)=>s+r.qty, 0);
-  document.getElementById('sales-stats').innerHTML = `
-    <div class="scard"><div class="sval">${fmt(totalRev)}</div><div class="slbl">Toplam Ciro</div></div>
-    <div class="scard"><div class="sval">${paid.length}</div><div class="slbl">Sipariş Sayısı</div></div>
-    <div class="scard"><div class="sval">${totalQty}</div><div class="slbl">Satılan Ürün</div></div>
-    <div class="scard"><div class="sval">${paid.length ? fmt(Math.round(totalRev/paid.length)) : '0 ₺'}</div><div class="slbl">Ort. Sipariş</div></div>
-  `;
-
-  document.getElementById('sales-tbody').innerHTML = rows.length
-    ? rows.map(r=>`<tr>
-        <td>${r.date}</td>
-        <td style="color:var(--p);font-weight:600">${r.orderId}</td>
-        <td>${r.emoji} ${r.name}</td>
-        <td>${r.qty}</td>
-        <td>${fmt(r.price)}</td>
-        <td><b>${fmt(r.total)}</b></td>
-      </tr>`).join('')
-    : `<tr><td colspan="6" class="empty">Satış bulunamadı</td></tr>`;
-
-  renderProductSummary(rows);
-}
-
-function renderProductSummary(rows) {
-  if (!rows) {
-    const paid = getSalesFiltered();
-    rows = [];
-    paid.forEach(o => (o.items||[]).forEach(it => rows.push({name:it.name,emoji:it.emoji||'☕',cat:it.cat||'',qty:it.qty,total:it.price*it.qty})));
-  }
-  const summary = {};
-  rows.forEach(r => {
-    if (!summary[r.name]) summary[r.name] = {name:r.name, emoji:r.emoji, cat:r.cat||'', qty:0, total:0};
-    summary[r.name].qty   += r.qty;
-    summary[r.name].total += r.total;
-  });
-  const sorted = Object.values(summary).sort((a,b)=>b.qty-a.qty);
-  document.getElementById('product-summary-tbody').innerHTML = sorted.length
-    ? sorted.map((s,i)=>`<tr>
-        <td>${s.emoji} <b>${s.name}</b></td>
-        <td style="color:var(--muted)">${s.cat}</td>
-        <td><b style="color:var(--p)">${s.qty}</b></td>
-        <td><b>${fmt(s.total)}</b></td>
-      </tr>`).join('')
-    : `<tr><td colspan="4" class="empty">Veri yok</td></tr>`;
 }
 
 // ── SEZON ──
@@ -1074,23 +974,18 @@ function deleteItem(id) {
 function exportCSV(type) {
   let rows, filename, headers;
   if (type === 'orders') {
-    headers = ['ID','Tarih','Saat','Ürünler','Toplam','Durum','Ödeme'];
+    headers = ['Sipariş ID','Kayıt ID','Tarih','Saat','Ürünler','Brüt','İndirim','Net','Durum','Ödeme'];
     rows = getOrders().map(o=>[
-      o.id, o.date, o.time||'',
+      o.sourceId || o.id, o.id, o.date, o.time||'',
       (o.items||[]).map(it=>`${it.name} x${it.qty}`).join(' | '),
+      o.grossTotal ?? (o.total + (o.discount || 0)),
+      o.grossTotal == null ? o.discount || 0 : (tableBill.cents(o.grossTotal)-tableBill.cents(o.total))/100,
       o.total,
       o.status==='paid'?'Ödendi':'Bekliyor',
       o.status==='paid' ? (o.paymentMethod==='kart'?'Kart':'Nakit') : ''
     ]);
     filename = 'asina-siparisler.csv';
-  } else {
-    headers = ['Tarih','Sipariş ID','Ürün','Adet','Birim Fiyat','Toplam'];
-    rows = [];
-    getSalesFiltered().forEach(o=>(o.items||[]).forEach(it=>{
-      rows.push([o.date, o.id, it.name, it.qty, it.price, it.price*it.qty]);
-    }));
-    filename = 'asina-satislar.csv';
-  }
+  } else return;
   const bom = '\uFEFF';
   const csv = bom + [headers, ...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
   const a = document.createElement('a');
