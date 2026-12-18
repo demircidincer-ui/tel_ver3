@@ -2828,6 +2828,9 @@ function setTopSort(s) {
 }
 
 
+function sumRevenue(rows) {
+  return rows.reduce((sum,row)=>sum+tableBill.cents(row.total),0)/100;
+}
 function renderChart() {
   // Grafik ekranı canlı (son 21 gün) `orders`/`sales` yerine tam geçmişi kullanır
   const sales  = statsSales;
@@ -2875,10 +2878,10 @@ function renderChart() {
     const byHourSales = Array.from({length:DAILY_EXT}, () => []);
     fullSales.forEach(s => {
       const eh = effHour(s.hour);
-      byHour[eh] = (byHour[eh] || 0) + s.total;
+      byHour[eh] = (byHour[eh] || 0) + tableBill.cents(s.total);
       byHourSales[eh].push(s);
     });
-    bars = byHour;
+    bars = byHour.map(n=>n/100);
     // 10:00 öncesinde (gerçek erken saatte) satış varsa başlangıcı o saate çek
     for (let h = 0; h < 10; h++) { if (byHour[h] > 0) { startHour = h; break; } }
     barSalesArr = byHourSales.slice(startHour, DAILY_EXT);
@@ -2933,7 +2936,7 @@ function renderChart() {
       const dayDate = new Date(yr, mo, d);
       labels.push(dayDate.toLocaleDateString('tr-TR', {weekday:'short', day:'numeric'}));
       const daySales = salesByDate[ds] || [];
-      bars.push(daySales.reduce((sum,s) => sum+s.total, 0));
+      bars.push(sumRevenue(daySales));
       fullSales.push(...daySales);
       barSalesArr.push(daySales);
     }
@@ -2998,7 +3001,7 @@ function renderChart() {
         const hits = salesByDate[ds];
         if (hits) ws.push(...hits);
       }
-      bars.push(ws.reduce((sum,s) => sum+s.total, 0));
+      bars.push(sumRevenue(ws));
       labels.push(s + '-' + actualEnd);
       fullSales.push(...ws);
       barSalesArr.push([...ws]);
@@ -3048,7 +3051,7 @@ function renderChart() {
         const hits = salesByDate[ds];
         if (hits) ms.push(...hits);
       }
-      bars.push(ms.reduce((sum,s) => sum+s.total, 0));
+      bars.push(sumRevenue(ms));
       labels.push(mNames[m]);
       fullSales.push(...ms);
       barSalesArr.push([...ms]);
@@ -3096,7 +3099,7 @@ function renderChart() {
 
   // ── Ana istatistikler ────────────────────────────────────────────────────
   const displaySales = subSales || fullSales;
-  const totalRev = displaySales.reduce((s,x)=>s+tableBill.cents(x.total),0)/100;
+  const totalRev = sumRevenue(displaySales);
   const totalQty   = displaySales.reduce((s,x) => s+x.qty,   0);
   const paidOrderIds = new Set(displaySales.map(x => x.orderId));
   const orderCount = new Set(displaySales.map(x => x.sourceId)).size;
@@ -3106,15 +3109,14 @@ function renderChart() {
   const totalDiscount = paidOrderObjs.reduce((s,o)=>s+discountCents(o),0)/100;
   const discountCount = new Set(paidOrderObjs.filter(discountCents).map(o=>o.sourceId || o.id)).size;
   const grossRevDisplay = totalRev + totalDiscount;
-  const netRevForCalc = totalRev;
-  const avgOrder             = orderCount ? Math.round(netRevForCalc / orderCount) : 0;
+  const avgOrder             = orderCount ? Math.round(totalRev / orderCount) : 0;
 
   // Bar seçiliyken önceki bar'ın satışlarını karşılaştırma kaynağı olarak kullan
   const cmpSales = (subSales && selectedBarIdx !== null && selectedBarIdx > 0)
     ? barSalesArr[selectedBarIdx - 1] || []
     : prevSales;
 
-  const prevRev = cmpSales.reduce((s,x)=>s+tableBill.cents(x.total),0)/100;
+  const prevRev = sumRevenue(cmpSales);
   const prevQty       = cmpSales.reduce((s,x) => s+x.qty,   0);
   const prevOrdCount = new Set(cmpSales.map(x => x.sourceId)).size;
   const prevAvgOrd    = prevOrdCount ? Math.round(prevRev / prevOrdCount) : 0;
@@ -3128,7 +3130,7 @@ function renderChart() {
     return `<div class="stat-change ${cls}">${arrow} ${pct > 0 ? '+' : ''}${pct}%</div>`;
   };
 
-  const avgDailyRev     = (periodDays > 0 && !subSales) ? Math.round(netRevForCalc / periodDays) : 0;
+  const avgDailyRev     = (periodDays > 0 && !subSales) ? Math.round(totalRev / periodDays) : 0;
   const prevAvgDailyRev = (prevPeriodDays > 0 && !subSales) ? Math.round(prevRev / prevPeriodDays) : 0;
   const avgDailyCard = (periodDays > 0 && !subSales)
     ? `<div class="stat-card"><div class="stat-val" style="font-size:15px">${avgDailyRev > 0 ? fmt(avgDailyRev) : '—'}</div>${mkBadge(avgDailyRev, prevAvgDailyRev)}<div class="stat-lbl">Ort. Günlük</div></div>`
@@ -3176,11 +3178,11 @@ function renderChart() {
   document.getElementById('stats-row').innerHTML = `
     <div class="stat-hero">
       <div>
-        <div class="stat-hero-val">${fmt(netRevForCalc)}</div>
+        <div class="stat-hero-val">${fmt(totalRev)}</div>
         <div class="stat-hero-lbl">${totalDiscount > 0 ? 'Net Ciro' : 'Ciro'}</div>
         ${heroSub ? `<div class="stat-hero-sub">${heroSub}</div>` : ''}
       </div>
-      ${mkBadge(netRevForCalc, prevRev) ? `<div style="background:var(--purple-pale);border-radius:8px;padding:3px 7px;font-size:12px">${mkBadge(netRevForCalc, prevRev)}</div>` : ''}
+      ${mkBadge(totalRev, prevRev) ? `<div style="background:var(--purple-pale);border-radius:8px;padding:3px 7px;font-size:12px">${mkBadge(totalRev, prevRev)}</div>` : ''}
     </div>
     <div class="stat-pills">
       <div class="stat-pill">
@@ -3255,10 +3257,10 @@ function renderChart() {
   const qMap = {}, rMap = {};
   displaySales.forEach(s => {
     qMap[s.itemId] = (qMap[s.itemId] || 0) + s.qty;
-    rMap[s.itemId] = (rMap[s.itemId] || 0) + s.total;
+    rMap[s.itemId] = (rMap[s.itemId] || 0) + tableBill.cents(s.total);
   });
   const allItems = [...new Set([...Object.keys(qMap),...Object.keys(rMap)])]
-    .map(id => ({id, qty: qMap[id]||0, rev: rMap[id]||0}))
+    .map(id => ({id, qty: qMap[id]||0, rev: (rMap[id]||0)/100}))
     .sort((a,b) => topItemSort === 'rev' ? b.rev - a.rev : b.qty - a.qty);
   const maxVal = allItems.length ? (topItemSort === 'rev' ? allItems[0].rev : allItems[0].qty) : 1;
   const barColors = ['linear-gradient(90deg,#F0C96E,#C9963A)','linear-gradient(90deg,var(--purple-light),var(--purple))','linear-gradient(90deg,#7BC8A4,#3D9970)','linear-gradient(90deg,#F4845F,#E25D3B)','linear-gradient(90deg,#89D0E5,#4BA3C3)'];
@@ -3266,8 +3268,7 @@ function renderChart() {
   // ── Kategori görünümü ──────────────────────────────────────────────────────
   const catMap = {};
   allItems.forEach(({id, qty, rev}) => {
-    const item = getItemById(+id);
-    if (!item) return;
+    const item = getItemById(+id) || {name:'Eski ürün ' + id};
     const cat = item.cat || 'Diğer';
     if (!catMap[cat]) catMap[cat] = { qty: 0, rev: 0, items: [] };
     catMap[cat].qty += qty;
@@ -3386,7 +3387,7 @@ function renderChart() {
       : bars.map((v,i) => ({label:labels[i], value:v})),
     topItems: allItems.map(({id,qty,rev}) => {
       const item = getItemById(+id);
-      return item ? {name:item.name, qty, rev} : null;
+      return {name:item?.name || 'Eski ürün ' + id, qty, rev};
     }).filter(Boolean)
   };
 }

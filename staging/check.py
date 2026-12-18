@@ -52,6 +52,9 @@ with sync_playwright() as pw:
     wait("window._lastChartData?.stats.totalRev===350.25")
     assert p.evaluate("_lastChartData.stats.orderCount===1 && _lastChartData.bars.reduce((s,b)=>s+b.value,0)===350.25")
     assert p.evaluate("buildSalesFromOrders([{id:'x',status:'paid',total:1,items:Array(3).fill({price:1,qty:1})}]).map(x=>x.total)")==[0.33,0.34,0.33]
+    with p.expect_download() as report:
+        p.evaluate("exportCSV(_lastChartData)")
+    assert report.value.path().read_text().count('"350.25"') >= 3
     second=browser.new_page()
     second.route('https://**/*',lambda r:r.abort())
     second.goto(url)
@@ -90,6 +93,10 @@ with sync_playwright() as pw:
     wait('window._appReady && window._menu?.length===2')
     p.get_by_text('📋 Siparişler',exact=True).click()
     wait('window._allOrdersFull?.length===2')
+    p.evaluate("manualPayments.setConnected(false); manualPayments.record(_allOrdersFull.find(o=>o.status==='pending'),'nakit',200)")
+    with p.expect_download() as recovery:
+        p.locator('#pending-backup').click()
+    assert json.loads(recovery.value.path().read_text())['payments'][0]['amount']==200
     assert not errors, errors
     print('Yönetim OK')
     browser.close()
