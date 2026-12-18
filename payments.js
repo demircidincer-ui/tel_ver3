@@ -90,6 +90,10 @@
             orderTs: order.ts, expectedTotal: order.total, gross: order.grossTotal ?? order.total,
             amount, method, revision:order.billRevision || 0, quantities, paidTs: now.getTime(),
             paidTime: now.toLocaleTimeString('tr-TR', {hour:'2-digit',minute:'2-digit'}) };
+          if (!tableBill.settle(order,entry)) {
+            (window.showToast || window.toast)?.('Geçersiz ödeme. Tutarı ve hesabı kontrol edin.');
+            return;
+          }
           localStorage.setItem(key(entry), JSON.stringify(entry));
         }
         flush();

@@ -1717,20 +1717,31 @@ orders.forEach(o => { if (!o.status) o.status = 'paid'; }); // eski siparişler 
 function buildSalesFromOrders(ordersList) {
   const result = [];
   ordersList.flatMap(tableBill.views).filter(o => o.status === 'paid').forEach(o => {
+    const rows = [];
     (o.items || []).forEach(it => {
       if (it.type === 'serving' && it.container === 'kilo') {
         const tops = Math.round((it.kg || 0) * getSpk());
-        if (tops > 0) result.push({date:o.date, hour:o.hour, itemId:it.itemId, qty:tops * (it.qty ?? 1), total:(it.price||0) * (it.qty ?? 1), orderId:o.id});
-      } else if (it.type === 'serving' && it.scoops) {
+        rows.push({date:o.date, hour:o.hour, itemId:it.itemId, qty:tops * (it.qty ?? 1), total:(it.price||0) * (it.qty ?? 1), orderId:o.id});
+      } else if (it.type === 'serving' && it.scoops?.length) {
         const scoopQty = it.half ? 0.5 : 1;
         it.scoops.forEach(sc => {
-          result.push({date:o.date, hour:o.hour, itemId:sc.itemId, qty:scoopQty * (it.qty ?? 1), total:sc.price * (it.qty ?? 1), orderId:o.id});
+          rows.push({date:o.date, hour:o.hour, itemId:sc.itemId, qty:scoopQty * (it.qty ?? 1), total:sc.price * (it.qty ?? 1), orderId:o.id});
         });
       } else {
         const netPrice = it.actualPrice !== undefined ? it.actualPrice : it.price;
-        result.push({date:o.date, hour:o.hour, itemId:it.itemId, qty:it.qty, total:netPrice*it.qty, orderId:o.id});
+        rows.push({date:o.date, hour:o.hour, itemId:it.itemId, qty:it.qty, total:netPrice*it.qty, orderId:o.id});
       }
     });
+    // Kümülatif yuvarlama ile son satırda kuruş farkı kalmaz.
+    const gross = rows.reduce((s,r)=>s+tableBill.cents(r.total),0);
+    const net = tableBill.cents(o.total ?? gross/100);
+    let weight = 0, allocated = 0;
+    for (const row of rows) {
+      weight += gross ? tableBill.cents(row.total) : 1;
+      const target = Math.round(net * weight / (gross || rows.length));
+      result.push({...row,sourceId:o.sourceId || o.id,total:(target-allocated)/100});
+      allocated = target;
+    }
   });
   return result;
 }
@@ -1746,7 +1757,7 @@ function updateOrderSales(id, order) {
   if (order?.status === 'pending' || order?.status === 'merging') pendingById.set(id, order);
   if (!order || (order.status !== 'paid' && !order.portions)) return;
   const rows = buildSalesFromOrders([order]);
-  const net = rows.reduce((sum, row) => sum + row.total, 0) - tableBill.views(order).reduce((sum,o) => sum + (o.status === 'paid' ? o.discount || 0 : 0), 0);
+  const net = rows.reduce((sum, row) => sum + tableBill.cents(row.total), 0);
   netByDay.set(order.date, (netByDay.get(order.date) || 0) + net);
   orderContributions.set(id, {date:order.date, net});
   saleRowsByOrder.set(id, rows);
@@ -2595,7 +2606,7 @@ function updateCartBar() {
 
 function updateDailyBadge() {
   const today = businessDateStr();
-  document.getElementById('daily-total-badge').textContent = fmt(netByDay.get(today) || 0);
+  document.getElementById('daily-total-badge').textContent = fmt((netByDay.get(today) || 0)/100);
   const count = pendingById.size;
   const pb = document.getElementById('pending-badge');
   const pcb = document.getElementById('pending-count-badge');
@@ -2831,12 +2842,6 @@ function renderChart() {
     salesByDate[s.date].push(s);
   }
 
-  // Tarih bazlı indirim haritası — bar değerlerinden düşmek için
-  const discountByDate = Object.create(null);
-  orders.filter(o => o.status === 'paid' && (o.discount || 0) > 0).forEach(o => {
-    if (o.date) discountByDate[o.date] = (discountByDate[o.date] || 0) + o.discount;
-  });
-  const dateDiscount = (ds) => discountByDate[ds] || 0;
 
   // ── Navigasyon göster/gizle ──────────────────────────────────────────────
   document.getElementById('period-nav').style.display = 'flex';
@@ -2862,15 +2867,12 @@ function renderChart() {
     labels = Array.from({length:24}, (_,i) => i < 10 ? '0'+i : ''+i);
     const byHour = new Array(DAILY_EXT).fill(0);
     const byHourSales = Array.from({length:DAILY_EXT}, () => []);
-    const discountByHour = new Array(DAILY_EXT).fill(0);
     fullSales.forEach(s => {
       const eh = effHour(s.hour);
       byHour[eh] = (byHour[eh] || 0) + s.total;
       byHourSales[eh].push(s);
     });
-    orders.filter(o => o.status === 'paid' && o.date === targetStr && (o.discount || 0) > 0)
-      .forEach(o => { const eh = effHour(o.hour); discountByHour[eh] = (discountByHour[eh] || 0) + o.discount; });
-    bars = byHour.map((v, i) => Math.max(0, v - discountByHour[i]));
+    bars = byHour;
     // 10:00 öncesinde (gerçek erken saatte) satış varsa başlangıcı o saate çek
     for (let h = 0; h < 10; h++) { if (byHour[h] > 0) { startHour = h; break; } }
     barSalesArr = byHourSales.slice(startHour, DAILY_EXT);
@@ -2925,7 +2927,7 @@ function renderChart() {
       const dayDate = new Date(yr, mo, d);
       labels.push(dayDate.toLocaleDateString('tr-TR', {weekday:'short', day:'numeric'}));
       const daySales = salesByDate[ds] || [];
-      bars.push(daySales.reduce((sum,s) => sum+s.total, 0) - dateDiscount(ds));
+      bars.push(daySales.reduce((sum,s) => sum+s.total, 0));
       fullSales.push(...daySales);
       barSalesArr.push(daySales);
     }
@@ -2985,14 +2987,12 @@ function renderChart() {
       const end   = new Date(year, month, actualEnd);
       weekRangesRef.push({start, end});
       const ws = [];
-      let weekDiscount = 0;
       for (let day = s; day <= actualEnd; day++) {
         const ds = year + '-' + String(month+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
         const hits = salesByDate[ds];
         if (hits) ws.push(...hits);
-        weekDiscount += dateDiscount(ds);
       }
-      bars.push(ws.reduce((sum,s) => sum+s.total, 0) - weekDiscount);
+      bars.push(ws.reduce((sum,s) => sum+s.total, 0));
       labels.push(s + '-' + actualEnd);
       fullSales.push(...ws);
       barSalesArr.push([...ws]);
@@ -3037,14 +3037,12 @@ function renderChart() {
     for (let m = 0; m < 12; m++) {
       const mDays = new Date(targetYear, m + 1, 0).getDate();
       const ms = [];
-      let monthDiscount = 0;
       for (let d = 1; d <= mDays; d++) {
         const ds = targetYear + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
         const hits = salesByDate[ds];
         if (hits) ms.push(...hits);
-        monthDiscount += dateDiscount(ds);
       }
-      bars.push(ms.reduce((sum,s) => sum+s.total, 0) - monthDiscount);
+      bars.push(ms.reduce((sum,s) => sum+s.total, 0));
       labels.push(mNames[m]);
       fullSales.push(...ms);
       barSalesArr.push([...ms]);
@@ -3092,18 +3090,17 @@ function renderChart() {
 
   // ── Ana istatistikler ────────────────────────────────────────────────────
   const displaySales = subSales || fullSales;
-  const totalRev   = displaySales.reduce((s,x) => s+x.total, 0);
+  const totalRev = displaySales.reduce((s,x)=>s+tableBill.cents(x.total),0)/100;
   const totalQty   = displaySales.reduce((s,x) => s+x.qty,   0);
-  const paidOrderIds = [...new Set(displaySales.map(x => x.orderId).filter(Boolean))];
-  const orderCount = new Set(paidOrderIds.map(id => id.split('/')[0])).size || (displaySales.length > 0 ? 1 : 0);
-  // İndirim istatistikleri
-  const paidOrderObjs       = orders.filter(o => paidOrderIds.includes(o.id));
-  const totalDiscountForCalc = paidOrderObjs.reduce((s, o) => s + (o.discount || 0), 0);
-  const totalDiscountDisplay = paidOrderObjs.reduce((s, o) => s + Math.max(0, (o.grossTotal || o.total) - o.total), 0);
-  const totalDiscount        = totalDiscountDisplay;
-  const discountCount        = paidOrderObjs.filter(o => (o.grossTotal || 0) > 0 && (o.grossTotal > o.total)).length;
-  const grossRevDisplay      = totalRev;
-  const netRevForCalc        = totalRev - totalDiscountForCalc;
+  const paidOrderIds = new Set(displaySales.map(x => x.orderId));
+  const orderCount = new Set(displaySales.map(x => x.sourceId)).size;
+  const paidOrderObjs = orders.filter(o => paidOrderIds.has(o.id));
+  const discountCents = o => Math.max(0,o.grossTotal == null ? tableBill.cents(o.discount || 0)
+    : tableBill.cents(o.grossTotal)-tableBill.cents(o.total));
+  const totalDiscount = paidOrderObjs.reduce((s,o)=>s+discountCents(o),0)/100;
+  const discountCount = new Set(paidOrderObjs.filter(discountCents).map(o=>o.sourceId || o.id)).size;
+  const grossRevDisplay = totalRev + totalDiscount;
+  const netRevForCalc = totalRev;
   const avgOrder             = orderCount ? Math.round(netRevForCalc / orderCount) : 0;
 
   // Bar seçiliyken önceki bar'ın satışlarını karşılaştırma kaynağı olarak kullan
@@ -3111,12 +3108,9 @@ function renderChart() {
     ? barSalesArr[selectedBarIdx - 1] || []
     : prevSales;
 
-  const prevRevGross  = cmpSales.reduce((s,x) => s+x.total, 0);
+  const prevRev = cmpSales.reduce((s,x)=>s+tableBill.cents(x.total),0)/100;
   const prevQty       = cmpSales.reduce((s,x) => s+x.qty,   0);
-  const prevOrdSet    = [...new Set(cmpSales.map(x => x.orderId).filter(Boolean))];
-  const prevOrdCount  = prevOrdSet.length || (cmpSales.length > 0 ? 1 : 0);
-  const prevDiscount  = orders.filter(o => prevOrdSet.includes(o.id)).reduce((s,o) => s + (o.discount || 0), 0);
-  const prevRev       = prevRevGross - prevDiscount;
+  const prevOrdCount = new Set(cmpSales.map(x => x.sourceId)).size;
   const prevAvgOrd    = prevOrdCount ? Math.round(prevRev / prevOrdCount) : 0;
 
   // Değişim badge üretici: önceki veri yoksa gösterme
@@ -3335,7 +3329,7 @@ function renderChart() {
   window._catDetailPrevData = prevCatMap;
 
   const containerCounts = {cup: 0, külah: 0, yarım: 0, kilo: 0};
-  orders.filter(o => paidOrderIds.includes(o.id)).forEach(o => {
+  paidOrderObjs.forEach(o => {
     (o.items || []).forEach(it => {
       if (it.type !== 'serving') return;
       if (it.container === 'kilo') containerCounts.kilo++;
@@ -3988,8 +3982,8 @@ function applyItemDiscounts() {
   const o = orders.find(x => x.id === _discountOrderId);
   if (!o) return;
   const gross = o.grossTotal || o.total;
-  const val = parseFloat(document.getElementById('disc-received-input').value);
-  if (isNaN(val) || val < 0) { showToast('⚠️ Geçerli bir tutar girin'); return; }
+  const val = document.getElementById('disc-received-input').valueAsNumber;
+  if (!tableBill.validMoney(val)) { showToast('⚠️ Geçerli bir tutar girin'); return; }
   if (val > gross) { showToast('⚠️ Alınan tutar toplamdan fazla olamaz'); return; }
   _paymentAmount = val;
   closeItemDiscount();
