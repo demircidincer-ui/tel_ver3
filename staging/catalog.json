@@ -1,0 +1,845 @@
+{
+  "menu": {
+    "id_1": {
+      "cat": "Kış Menüsü",
+      "emoji": "❄️",
+      "id": 1,
+      "name": "Salep",
+      "price": 220,
+      "season": "kış"
+    },
+    "id_10": {
+      "cat": "Matcha",
+      "emoji": "🍵",
+      "id": 10,
+      "name": "Matcha Latte",
+      "price": 300,
+      "season": "tüm"
+    },
+    "id_100": {
+      "cat": "Dondurma",
+      "emoji": "🍇",
+      "id": 100,
+      "name": "İzabella Üzüm",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_101": {
+      "cat": "Dondurma",
+      "emoji": "🍊",
+      "id": 101,
+      "name": "Mandalina",
+      "price": 120,
+      "season": "tüm"
+    },
+    "id_102": {
+      "cat": "Kahve",
+      "emoji": "☕",
+      "id": 102,
+      "name": "Ek likör",
+      "price": 100,
+      "season": "yaz"
+    },
+    "id_104": {
+      "cat": "Tazeler",
+      "emoji": "☕",
+      "id": 104,
+      "name": "Portakal suyu",
+      "price": 200,
+      "season": "tüm"
+    },
+    "id_105": {
+      "cat": "Atıştırmalık",
+      "emoji": "🍪",
+      "id": 105,
+      "name": "Cookie",
+      "price": 150,
+      "season": "tüm"
+    },
+    "id_106": {
+      "cat": "Atıştırmalık",
+      "emoji": "🧁",
+      "id": 106,
+      "name": "Sufle",
+      "price": 200,
+      "season": "kış"
+    },
+    "id_107": {
+      "cat": "Atıştırmalık",
+      "emoji": "🧁",
+      "id": 107,
+      "name": "Sufle dondurmalı",
+      "price": 300,
+      "season": "kış"
+    },
+    "id_108": {
+      "cat": "Kokteyl",
+      "emoji": "🥂",
+      "id": 108,
+      "name": "Cin Tonik",
+      "price": 600,
+      "season": "tüm"
+    },
+    "id_109": {
+      "cat": "Atıştırmalık",
+      "emoji": "🥯",
+      "id": 109,
+      "name": "Kaşarlı açma",
+      "price": 150,
+      "season": "tüm"
+    },
+    "id_11": {
+      "cat": "Matcha",
+      "emoji": "🌿",
+      "id": 11,
+      "name": "Vanilyalı Matcha",
+      "price": 350,
+      "season": "tüm"
+    },
+    "id_110": {
+      "cat": "Kokteyl",
+      "emoji": "🍷",
+      "id": 110,
+      "name": "Kırmızı Şarap",
+      "price": 350,
+      "season": "tüm"
+    },
+    "id_12": {
+      "cat": "Matcha",
+      "emoji": "💛",
+      "id": 12,
+      "name": "Akçaağaç Matcha Latte",
+      "price": 350,
+      "season": "yaz"
+    },
+    "id_14": {
+      "cat": "Matcha",
+      "emoji": "🍌",
+      "id": 14,
+      "name": "Muzlu Matcha",
+      "price": 350,
+      "season": "yaz"
+    },
+    "id_15": {
+      "cat": "Matcha",
+      "emoji": "🍓",
+      "id": 15,
+      "name": "Çilekli Matcha",
+      "price": 350,
+      "season": "yaz"
+    },
+    "id_16": {
+      "cat": "Sütlü Çaylar",
+      "emoji": "✨",
+      "id": 16,
+      "name": "Altın Süt",
+      "price": 250,
+      "season": "kış"
+    },
+    "id_17": {
+      "cat": "Sütlü Çaylar",
+      "emoji": "🌶️",
+      "id": 17,
+      "name": "Masala Çayı",
+      "price": 250,
+      "season": "kış"
+    },
+    "id_18": {
+      "cat": "Bitki Çayları",
+      "emoji": "🌿",
+      "id": 18,
+      "name": "Kaynar",
+      "price": 170,
+      "season": "kış"
+    },
+    "id_19": {
+      "cat": "Bitki Çayları",
+      "emoji": "☀️",
+      "id": 19,
+      "name": "Zencefilli Ayvalı Yeşil Çay",
+      "price": 170,
+      "season": "kış"
+    },
+    "id_2": {
+      "cat": "Kış Menüsü",
+      "emoji": "🫙",
+      "id": 2,
+      "name": "Boza",
+      "price": 150,
+      "season": "kış"
+    },
+    "id_20": {
+      "cat": "Diğer",
+      "emoji": "🌱",
+      "id": 20,
+      "name": "Yeşil Bahçe",
+      "price": 150,
+      "season": "kış"
+    },
+    "id_21": {
+      "cat": "Bitki Çayları",
+      "emoji": "🍎",
+      "id": 21,
+      "name": "Elmalı Kış Çayı",
+      "price": 170,
+      "season": "kış"
+    },
+    "id_22": {
+      "cat": "Bitki Çayları",
+      "emoji": "🌿",
+      "id": 22,
+      "name": "Adaçayı",
+      "price": 150,
+      "season": "kış"
+    },
+    "id_23": {
+      "cat": "Bitki Çayları",
+      "emoji": "🌼",
+      "id": 23,
+      "name": "Ihlamur",
+      "price": 150,
+      "season": "kış"
+    },
+    "id_24": {
+      "cat": "Kokteyl",
+      "emoji": "🍷",
+      "id": 24,
+      "name": "Sıcak Şarap",
+      "price": 380,
+      "season": "kış"
+    },
+    "id_25": {
+      "cat": "Kahve",
+      "emoji": "☕",
+      "id": 25,
+      "name": "Sakızlı Türk Kahvesi",
+      "price": 180,
+      "season": "tüm"
+    },
+    "id_26": {
+      "cat": "Kahve",
+      "emoji": "☕",
+      "id": 26,
+      "name": "Kakuleli Türk Kahvesi",
+      "price": 180,
+      "season": "tüm"
+    },
+    "id_28": {
+      "cat": "Klasikler",
+      "emoji": "💧",
+      "id": 28,
+      "name": "Beypazarı Maden Suyu",
+      "price": 60,
+      "season": "tüm"
+    },
+    "id_29": {
+      "cat": "Klasikler",
+      "emoji": "🧊",
+      "id": 29,
+      "name": "Şişe Su",
+      "price": 50,
+      "season": "tüm"
+    },
+    "id_3": {
+      "cat": "Diğer",
+      "emoji": "✨",
+      "id": 3,
+      "name": "Altın Salep",
+      "price": 220,
+      "season": "kış"
+    },
+    "id_30": {
+      "cat": "Ekstralar",
+      "emoji": "🍯",
+      "id": 30,
+      "name": "İlave Bal",
+      "price": 20,
+      "season": "tüm"
+    },
+    "id_31": {
+      "cat": "Ekstralar",
+      "emoji": "🍁",
+      "id": 31,
+      "name": "Akçaağaç Şurubu",
+      "price": 50,
+      "season": "yaz"
+    },
+    "id_32": {
+      "cat": "Ekstralar",
+      "emoji": "🌾",
+      "id": 32,
+      "name": "Yulaf Sütü",
+      "price": 50,
+      "season": "tüm"
+    },
+    "id_35": {
+      "cat": "Matcha",
+      "emoji": "🍧",
+      "id": 35,
+      "name": "Matcha Affogato",
+      "price": 400,
+      "season": "yaz"
+    },
+    "id_36": {
+      "cat": "Tazeler",
+      "emoji": "🥛",
+      "id": 36,
+      "name": "Muzlu Süt",
+      "price": 200,
+      "season": "tüm"
+    },
+    "id_37": {
+      "cat": "Ev Yapımı",
+      "emoji": "🍸",
+      "id": 37,
+      "name": "Zencefil Fizz",
+      "price": 280,
+      "season": "yaz"
+    },
+    "id_38": {
+      "cat": "Ev Yapımı",
+      "emoji": "🌺",
+      "id": 38,
+      "name": "Şerbet",
+      "price": 280,
+      "season": "yaz"
+    },
+    "id_39": {
+      "cat": "Smoothie",
+      "emoji": "🍷",
+      "id": 39,
+      "name": "Kırmızı",
+      "price": 420,
+      "season": "yaz"
+    },
+    "id_4": {
+      "cat": "Kış Menüsü",
+      "emoji": "🍫",
+      "id": 4,
+      "name": "Çiko",
+      "price": 220,
+      "season": "kış"
+    },
+    "id_41": {
+      "cat": "Smoothie",
+      "emoji": "⚪️",
+      "id": 41,
+      "name": "Beyaz",
+      "price": 400,
+      "season": "yaz"
+    },
+    "id_42": {
+      "cat": "Smoothie",
+      "emoji": "☘️",
+      "id": 42,
+      "name": "Yeşil",
+      "price": 450,
+      "season": "yaz"
+    },
+    "id_43": {
+      "cat": "Smoothie",
+      "emoji": "🥣",
+      "id": 43,
+      "name": "Bowl",
+      "price": 600,
+      "season": "yaz"
+    },
+    "id_44": {
+      "cat": "Ev Yapımı",
+      "emoji": "🍹",
+      "id": 44,
+      "name": "Hibisküs Lavanta Fizz",
+      "price": 280,
+      "season": "yaz"
+    },
+    "id_46": {
+      "cat": "Dondurma",
+      "emoji": "🍓",
+      "id": 46,
+      "name": "Çilekli dondurma",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_47": {
+      "cat": "Dondurma",
+      "emoji": "🍫",
+      "id": 47,
+      "name": "Çiko dondurma",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_48": {
+      "cat": "Dondurma",
+      "emoji": "🍋",
+      "id": 48,
+      "name": "Limon dondurma",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_49": {
+      "cat": "Dondurma",
+      "emoji": "🍨",
+      "id": 49,
+      "name": "Vanilyalı dondurma",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_50": {
+      "cat": "Dondurma",
+      "emoji": "🥜",
+      "id": 50,
+      "name": "İlave",
+      "price": 30,
+      "season": "yaz"
+    },
+    "id_51": {
+      "cat": "Diğer",
+      "emoji": "🍏",
+      "id": 51,
+      "name": "Erik kilo",
+      "price": 300,
+      "season": "yaz"
+    },
+    "id_52": {
+      "cat": "Diğer",
+      "emoji": "🍏",
+      "id": 52,
+      "name": "Erik yarım",
+      "price": 150,
+      "season": "yaz"
+    },
+    "id_53": {
+      "cat": "Dondurma",
+      "emoji": "🍏",
+      "id": 53,
+      "name": "Limon-Erik",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_55": {
+      "cat": "Dondurma",
+      "emoji": "🍮",
+      "id": 55,
+      "name": "Karamel",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_56": {
+      "cat": "Dondurma",
+      "emoji": "🫐",
+      "id": 56,
+      "name": "Yaban Mersini",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_57": {
+      "cat": "Dondurma",
+      "emoji": "🥦",
+      "id": 57,
+      "name": "Vegan",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_58": {
+      "cat": "Dondurma",
+      "emoji": "🍎",
+      "id": 58,
+      "name": "Orman",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_59": {
+      "cat": "Dondurma",
+      "emoji": "🍑",
+      "id": 59,
+      "name": "Şeftali mango",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_60": {
+      "cat": "Dondurma",
+      "emoji": "🍦",
+      "id": 60,
+      "name": "Dut NoSugar",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_61": {
+      "cat": "Dondurma",
+      "emoji": "🍯",
+      "id": 61,
+      "name": "Bal-Lavanta",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_62": {
+      "cat": "Kahve",
+      "emoji": "☕",
+      "id": 62,
+      "name": "Türk kahvesi",
+      "price": 160,
+      "season": "tüm"
+    },
+    "id_63": {
+      "cat": "Dondurma",
+      "emoji": "🫒",
+      "id": 63,
+      "name": "Zeytinyağlı",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_64": {
+      "cat": "Dondurma",
+      "emoji": "🍅",
+      "id": 64,
+      "name": "Anjelik Erik",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_65": {
+      "cat": "Dondurma",
+      "emoji": "🍒",
+      "id": 65,
+      "name": "Beyaz-Vişne",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_66": {
+      "cat": "Dondurma",
+      "emoji": "🍑",
+      "id": 66,
+      "name": "Şeftali",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_67": {
+      "cat": "Dondurma",
+      "emoji": "🍈",
+      "id": 67,
+      "name": "Kavun",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_68": {
+      "cat": "Dondurma",
+      "emoji": "🟡",
+      "id": 68,
+      "name": "Kayısı",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_69": {
+      "cat": "Dondurma",
+      "emoji": "🍒",
+      "id": 69,
+      "name": "Vişne",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_70": {
+      "cat": "Ekstralar",
+      "emoji": "☕",
+      "id": 70,
+      "name": "Fındık fıstık",
+      "price": 30,
+      "season": "yaz"
+    },
+    "id_71": {
+      "cat": "Kokteyl",
+      "emoji": "🍸",
+      "id": 71,
+      "name": "Mojito",
+      "price": 750,
+      "season": "yaz"
+    },
+    "id_72": {
+      "cat": "Kokteyl",
+      "emoji": "🍊",
+      "id": 72,
+      "name": "Alkolsüz Kokteyl",
+      "price": 500,
+      "season": "yaz"
+    },
+    "id_73": {
+      "cat": "Kokteyl",
+      "emoji": "🍂",
+      "id": 73,
+      "name": "Reyhan Cin",
+      "price": 750,
+      "season": "yaz"
+    },
+    "id_74": {
+      "cat": "Kokteyl",
+      "emoji": "🍋",
+      "id": 74,
+      "name": "Limoncello",
+      "price": 750,
+      "season": "yaz"
+    },
+    "id_75": {
+      "cat": "Dondurma",
+      "emoji": "🥛",
+      "id": 75,
+      "name": "Sütlü",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_76": {
+      "cat": "Dondurma",
+      "emoji": "🩷",
+      "id": 76,
+      "name": "Frambuaz süt",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_77": {
+      "cat": "Ev Yapımı",
+      "emoji": "☕",
+      "id": 77,
+      "name": "Churchill",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_78": {
+      "cat": "Kahve",
+      "emoji": "☕",
+      "id": 78,
+      "name": "Duble T kahve",
+      "price": 200,
+      "season": "tüm"
+    },
+    "id_79": {
+      "cat": "Dondurma",
+      "emoji": "🍬",
+      "id": 79,
+      "name": "Sakızlı",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_80": {
+      "cat": "Kokteyl",
+      "emoji": "🥃",
+      "id": 80,
+      "name": "Erik Sorbe Viski Sour",
+      "price": 750,
+      "season": "yaz"
+    },
+    "id_82": {
+      "cat": "Kokteyl",
+      "emoji": "🍸",
+      "id": 82,
+      "name": "Campari sorbe",
+      "price": 750,
+      "season": "yaz"
+    },
+    "id_83": {
+      "cat": "Dondurma",
+      "emoji": "🍦",
+      "id": 83,
+      "name": "Şekersiz",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_84": {
+      "cat": "Dondurma",
+      "emoji": "🍫",
+      "id": 84,
+      "name": "Sütlü Çiko",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_85": {
+      "cat": "Dondurma",
+      "emoji": "🍏",
+      "id": 85,
+      "name": "Yeşil Elma",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_86": {
+      "cat": "Dondurma",
+      "emoji": "🍌",
+      "id": 86,
+      "name": "Muzlu",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_87": {
+      "cat": "Matcha",
+      "emoji": "🟣",
+      "id": 87,
+      "name": "Ube Latte",
+      "price": 350,
+      "season": "yaz"
+    },
+    "id_88": {
+      "cat": "Kokteyl",
+      "emoji": "🥒",
+      "id": 88,
+      "name": "Salatalık Cin Sorbe",
+      "price": 750,
+      "season": "yaz"
+    },
+    "id_89": {
+      "cat": "Matcha",
+      "emoji": "🍵",
+      "id": 89,
+      "name": "Matcha",
+      "price": 250,
+      "season": "yaz"
+    },
+    "id_9": {
+      "cat": "Matcha",
+      "emoji": "🔵",
+      "id": 9,
+      "name": "Mavi Matcha",
+      "price": 350,
+      "season": "yaz"
+    },
+    "id_90": {
+      "cat": "Dondurma",
+      "emoji": "🍐",
+      "id": 90,
+      "name": "Armut",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_91": {
+      "cat": "Ekstralar",
+      "emoji": "🥝",
+      "id": 91,
+      "name": "İncirli",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_92": {
+      "cat": "Dondurma",
+      "emoji": "🍉",
+      "id": 92,
+      "name": "İncirli",
+      "price": 120,
+      "season": "yaz"
+    },
+    "id_94": {
+      "cat": "Bitki Çayları",
+      "emoji": "☕",
+      "id": 94,
+      "name": "Rooibos",
+      "price": 170,
+      "season": "kış"
+    },
+    "id_96": {
+      "cat": "Matcha",
+      "emoji": "☕",
+      "id": 96,
+      "name": "Salep matcha",
+      "price": 350,
+      "season": "kış"
+    },
+    "id_97": {
+      "cat": "Matcha",
+      "emoji": "☕",
+      "id": 97,
+      "name": "Beyaz çiko matcha",
+      "price": 400,
+      "season": "kış"
+    },
+    "id_98": {
+      "cat": "Kokteyl",
+      "emoji": "☕",
+      "id": 98,
+      "name": "Irish çiko",
+      "price": 380,
+      "season": "kış"
+    },
+    "id_99": {
+      "cat": "Kokteyl",
+      "emoji": "🫚",
+      "id": 99,
+      "name": "Viski Kaynar",
+      "price": 380,
+      "season": "kış"
+    }
+  },
+  "tables": {
+    "-OuMJOv_klUKXPrboVei": {
+      "color": "#c4bc00",
+      "name": "Köşe 1"
+    },
+    "-OuMJQ7KME-ZlaFDrYIC": {
+      "color": "#263e0f",
+      "name": "Köşe 2"
+    },
+    "-OuMJRLB1vOblQCS811c": {
+      "color": "#006d8f",
+      "name": "Kapı 1"
+    },
+    "-OuMJRzRNRC8amApsIgF": {
+      "color": "#00c7fc",
+      "name": "Kapı 2"
+    },
+    "-OuMJV0TT5V-C8X-Vqjm": {
+      "color": "#ff8c82",
+      "name": "Bahçe 1"
+    },
+    "-OuMJVjV2nDA88sHcd1i": {
+      "color": "#4d22b3",
+      "name": "Bahçe 2"
+    },
+    "-OuMJZPbFR7hyxyDUzZJ": {
+      "color": "#b51a00",
+      "name": "Dışar"
+    },
+    "-OuNL5a1X4pRcEXtJIU6": {
+      "color": "#b1dd8c",
+      "name": "Take-Away"
+    },
+    "-OxfYuGSbOxgTNkO60AG": {
+      "color": "#E53935",
+      "name": "Koridor 1"
+    },
+    "-OxfYw7_NOH2GMactCx2": {
+      "color": "#F4511E",
+      "name": "Koridor 2"
+    },
+    "-Oy3Itofbj_nCtv6QKop": {
+      "color": "#FB8C00",
+      "name": "İçer"
+    },
+    "-P-Z2AxynxfHMuAtdBCd": {
+      "color": "#00897B",
+      "name": "Kapı 3"
+    },
+    "-P-Z2DGJc-Urt3H4tnOp": {
+      "color": "#1E88E5",
+      "name": "Kapı 4"
+    }
+  },
+  "settings": {
+    "catOrder": [
+      "Ev Yapımı",
+      "Matcha",
+      "Klasikler",
+      "Smoothie",
+      "Dondurma",
+      "Ekstralar",
+      "Kış Menüsü",
+      "Diğer",
+      "Kokteyl",
+      "Sütlü Çaylar",
+      "Bitki Çayları",
+      "Kahve",
+      "Atıştırmalık",
+      "Tazeler"
+    ],
+    "catEmojis": {
+      "Bitki Çayı": "🌿",
+      "Ekstralar": "✨",
+      "Klasikler": "☕",
+      "Matcha": "🍵",
+      "Mevsime Özel": "❄️",
+      "Sütlü Çay": "🥛",
+      "Sıcak Çikolata": "🍫"
+    }
+  }
+}
