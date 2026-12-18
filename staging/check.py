@@ -1,0 +1,68 @@
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROME'))
+    p=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    p.set_default_timeout(4500)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(e.stack[:240]))
+    p.route('https://**/*',lambda r:r.abort())
+    url='http://127.0.0.1:4173/'
+    p.goto(url)
+    p.locator('#device-name-input').fill('Test Telefon')
+    p.locator('.device-btn').click()
+    assert p.evaluate('FB_DB.app.options.projectId')=='demo-asina-test'
+    p.get_by_text('Test Salep',exact=True).first.click()
+    p.locator('#cart-review-btn').click()
+    assert p.locator('#sc-gross').inner_text()=='200 ₺'
+    before = p.evaluate("window._orders?.length || 0")
+    p.locator('#sc-send-btn').click()
+    def wait(expr):
+        for _ in range(80):
+            if p.evaluate(expr): return
+            p.wait_for_timeout(100)
+        raise AssertionError(expr)
+    wait(f"window._orders?.length > {before} && window._orders.some(o=>o.total===200 && o.status==='pending')")
+    print('Sipariş OK')
+    p.evaluate("window.sample = window._orders[0]")
+    p.evaluate("changeOpenOrder(sample, o=>({...o,masa:'Test 2',billRevision:1}))")
+    wait("_orders.find(x=>x.id===sample.id)?.masa==='Test 2'")
+    p.evaluate("""async()=> {
+      const other={...sample,id:crypto.randomUUID(),total:200,ts:Date.now()};
+      await FB_SET(FB_REF(FB_DB,'orders/'+other.id.replace(/-/g,'_')),other);
+      await orderMerge.start([_orders.find(x=>x.id===sample.id),other],'Test 3');
+    }""")
+    wait("_orders.some(o=>o.id===sample.id && o.total===400)")
+    print('Masa değişikliği ve birleştirme OK')
+    p.evaluate("manualPayments.record(_orders.find(o=>o.id===sample.id),'kart',200,[1,0])")
+    wait("_orders.some(o=>o.id===sample.id && o.total===200 && o.portions)")
+    wait("!manualPayments.has(sample.id)")
+    p.evaluate("""()=>{const o=_orders.find(x=>x.id===sample.id);
+      manualPayments.record(o,'nakit',200); manualPayments.record(o,'nakit',200)}""")
+    wait("_orders.some(o=>o.id===sample.id && o.status==='paid')")
+    assert p.evaluate("tableBill.views(_orders.find(x=>x.id===sample.id)).map(x=>x.total)")==[200,200]
+    print('Parçalı ödeme ve çift çağrı OK')
+    p.evaluate("""async()=>{
+      await FB_SET(FB_REF(FB_DB,'expenses/example'),{category:'Test',date:todayStr(),amount:55,quantity:1,unitPrice:55,unit:'adet',product:'Test',id:'example',ts:Date.now()});
+      await FB_SET(FB_REF(FB_DB,'iceStock/1/batches/example'),{kg:2,ts:Date.now()});
+    }""")
+    wait("_expenses.some(x=>x.amount===55) && getIceStockKg(1)===2")
+    print('Gider ve stok okuma OK')
+    p.evaluate("navigator.serviceWorker.ready.then(()=>true)")
+    p.reload()
+    wait("!!window.FB_DB && !!navigator.serviceWorker.controller")
+    p.context.set_offline(True)
+    p.get_by_text('Test Salep',exact=True).first.click()
+    p.locator('#cart-review-btn').click()
+    p.locator('#sc-send-btn').click()
+    wait("document.querySelector('#queued-orders').childElementCount===1")
+    p.reload()
+    wait("document.querySelector('#queued-orders').childElementCount===1")
+    p.context.set_offline(False)
+    wait("!!window.FB_DB && !document.querySelector('#queued-orders').childElementCount")
+    print('Çevrimdışı kuyruk ve yeniden bağlantı OK')
+    p.goto(url+'admin.html')
+    wait('window._appReady && window._menu?.length===2')
+    assert not errors, errors
+    print('Yönetim OK')
+    browser.close()
