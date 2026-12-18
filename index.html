@@ -18,20 +18,20 @@
 <script>
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
+    navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'})
       .then(r => console.log('SW registered'))
       .catch(e => console.log('SW error', e));
   });
 }
 </script>
 
-<script src="./order-queue.js"></script>
-<script src="./table-bill.js?v=3"></script>
-<script src="./expense-catalog.js?v=8"></script>
-<script src="./order-merge.js"></script>
-<script src="./payments.js?v=13"></script>
+<script src="./order-queue.js?v=34"></script>
+<script src="./table-bill.js?v=34"></script>
+<script src="./expense-catalog.js?v=34"></script>
+<script src="./order-merge.js?v=34"></script>
+<script src="./payments.js?v=34"></script>
 <!-- FIREBASE -->
-<script src="./live-orders.js?v=10"></script>
+<script src="./live-orders.js?v=34"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, onChildRemoved, remove, update, onDisconnect,
@@ -106,6 +106,8 @@ onValue(ref(db, 'menu'), snap => {
 // bir sorguyla (ensureStatsData) tek seferlik çekiliyor.
 const _liveCutoff = new Date(); _liveCutoff.setDate(_liveCutoff.getDate() - 21);
 const _liveCutoffStr = _liveCutoff.getFullYear() + '-' + String(_liveCutoff.getMonth()+1).padStart(2,'0') + '-' + String(_liveCutoff.getDate()).padStart(2,'0');
+window.watchHistory = state => watchOrders(ref(db,'orders'),
+  {onValue,onChildAdded,onChildChanged,onChildRemoved},state);
 watchOrders(query(ref(db, 'orders'), orderByChild('date'), startAt(_liveCutoffStr)),
   {onValue, onChildAdded, onChildChanged, onChildRemoved}, {
   list: () => window._orders,
@@ -137,6 +139,15 @@ onChildRemoved(mergeJobs,snap => orderMerge.forget(snap.key));
 
 // Settings
 onValue(ref(db, 'settings'), snap => {
+  const spk = snap.child('iceSpk').val();
+  if (Number.isInteger(spk) && spk >= 1 && spk <= 100 && window.sharedSpk !== spk) {
+    window.sharedSpk = spk;
+    localStorage.setItem('iceSpk', String(spk));
+    rebuildSales();
+    updateDailyBadge();
+    refreshHistory();
+    if (document.getElementById('stock-overlay').classList.contains('open')) renderStockPopup();
+  }
   const val = snap.val();
   if (val) {
     if (val.catOrder)    window._catOrder     = val.catOrder;
@@ -1770,30 +1781,25 @@ function rebuildSales() {
 }
 rebuildSales();
 
-// ── İSTATİSTİK VERİSİ (tam geçmiş) ──────────────────────────────────────────
-// Canlı `orders` artık sadece son 21 günü içeriyor (bkz. yukarıdaki onValue).
-// Grafik ekranı TÜM geçmişe ihtiyaç duyduğu için, o ekran açıldığında (ve
-// açık kaldığı sürece periyodik olarak) ayrı, tek seferlik bir Firebase
-// okuması yapılır — sürekli açık bir dinleyici DEĞİL, bu yüzden günlük
-// kullanımda (sipariş alma/onaylama) hiçbir ek yük getirmez.
+// İlk açılışta geçmişi yükle, sonra yalnızca değişen siparişleri işle.
 window._allOrdersForStats = null;
+let historyStarted = false;
 let statsSales = [];
-async function ensureStatsData(force) {
-  if (window._allOrdersForStats && !force) return;
-  if (!window.FB_GET || !window.FB_DB || !window.FB_REF) {
-    window._allOrdersForStats = window._orders || orders;
-    statsSales = buildSalesFromOrders(window._allOrdersForStats);
-    return;
+function refreshHistory() {
+  if (!document.getElementById('screen-chart').classList.contains('active')) return;
+  statsSales = buildSalesFromOrders(window._allOrdersForStats || window._orders || []);
+  renderChart();
+}
+function ensureStatsData() {
+  if (!historyStarted && window.watchHistory) {
+    historyStarted = true;
+    window.watchHistory({
+      list: () => window._allOrdersForStats,
+      initial(list) { window._allOrdersForStats = list; refreshHistory(); },
+      changed: refreshHistory
+    });
   }
-  try {
-    const snap = await window.FB_GET(window.FB_REF(window.FB_DB, 'orders'));
-    const val = snap.val();
-    window._allOrdersForStats = val ? Object.values(val) : [];
-  } catch (e) {
-    console.error('İstatistik verisi alınamadı:', e);
-    if (!window._allOrdersForStats) window._allOrdersForStats = window._orders || orders;
-  }
-  statsSales = buildSalesFromOrders(window._allOrdersForStats);
+  refreshHistory();
 }
 let cart = {}; // {itemId: qty}
 let servings = []; // tamamlanmış kaplar [{id,type:'cup'|'külah',scoops:[{itemId,name,emoji,price}]}]
@@ -2012,18 +2018,14 @@ function setDateLabel() {
 setDateLabel();
 
 // ============= TAB SWITCHING =============
-let _statsRefreshTimer = null;
 function switchTab(name, btn) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
   btn.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.setAttribute('aria-current', n === btn ? 'page' : 'false'));
-  if (_statsRefreshTimer) { clearInterval(_statsRefreshTimer); _statsRefreshTimer = null; }
   if (name === 'chart') {
-    ensureStatsData().then(renderChart);
-    // İstatistik ekranı açık kaldığı sürece 45sn'de bir tazelenir (sürekli değil)
-    _statsRefreshTimer = setInterval(() => ensureStatsData(true).then(renderChart), 45000);
+    ensureStatsData();
   }
   if (name === 'sale')     renderSale();
   if (name === 'orders')   renderOrdersScreen();
@@ -2391,7 +2393,8 @@ function getIceStockKg(itemId) {
 }
 
 function getSpk() {
-  return parseInt(localStorage.getItem('iceSpk') || '15', 10);
+  const cached = Number(localStorage.getItem('iceSpk'));
+  return window.sharedSpk ?? (Number.isInteger(cached) && cached >= 1 && cached <= 100 ? cached : 15);
 }
 function openSpkOverlay() {
   const inp = document.getElementById('spk-overlay-input');
@@ -2402,14 +2405,17 @@ function openSpkOverlay() {
 function closeSpkOverlay() {
   document.getElementById('spk-overlay').classList.remove('open');
 }
-function confirmSpk() {
-  const n = parseInt(document.getElementById('spk-overlay-input').value, 10);
-  if (!n || n < 1 || n > 100) { showToast('⚠️ Geçersiz değer'); return; }
-  localStorage.setItem('iceSpk', n);
-  closeSpkOverlay();
-  rebuildSales();
-  renderStockPopup();
-  showToast('✓ 1 kg = ' + n + ' top');
+async function confirmSpk() {
+  const n = document.getElementById('spk-overlay-input').valueAsNumber;
+  if (!Number.isInteger(n) || n < 1 || n > 100) { showToast('⚠️ Geçersiz değer'); return; }
+  if (!window.mergeConnected) { showToast('Ayarı kaydetmek için bağlantı bekleniyor'); return; }
+  try {
+    await FB_SET(FB_REF(FB_DB,'settings/iceSpk'), n);
+    closeSpkOverlay();
+    showToast('✓ 1 kg = ' + n + ' top');
+  } catch {
+    showToast('Ayar kaydedilemedi');
+  }
 }
 
 function openStockPopup() {

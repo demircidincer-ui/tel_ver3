@@ -467,11 +467,15 @@ tr:hover td{background:var(--bg);}
 
 <div class="toast" id="toast"></div>
 
-<script src="./table-bill.js?v=3"></script>
-<script src="./expense-catalog.js?v=8"></script>
-<script src="./payments.js?v=12"></script>
+<script>
+if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn);
+</script>
+<script src="./table-bill.js?v=34"></script>
+<script src="./expense-catalog.js?v=34"></script>
+<script src="./payments.js?v=34"></script>
 <!-- FIREBASE -->
-<script src="./live-orders.js?v=10"></script>
+<script src="./live-orders.js?v=34"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, onChildRemoved, remove, update,
@@ -510,6 +514,8 @@ onValue(ref(db, 'menu'), snap => {
 // geçmiş çekilir (bkz. ensureFullOrders / getOrders aşağıda).
 const _liveCutoff = new Date(); _liveCutoff.setDate(_liveCutoff.getDate() - 21);
 const _liveCutoffStr = _liveCutoff.getFullYear() + '-' + String(_liveCutoff.getMonth()+1).padStart(2,'0') + '-' + String(_liveCutoff.getDate()).padStart(2,'0');
+window.watchHistory = state => watchOrders(ref(db,'orders'),
+  {onValue,onChildAdded,onChildChanged,onChildRemoved},state);
 watchOrders(query(ref(db, 'orders'), orderByChild('date'), startAt(_liveCutoffStr)),
   {onValue, onChildAdded, onChildChanged, onChildRemoved}, {
   list: () => window._orders,
@@ -619,26 +625,25 @@ function businessDateStr(d) {
 function getMenu()   { return window._menu   || []; }
 function getOrders() { return (window._allOrdersFull || window._orders || []).flatMap(tableBill.views); }
 
-// ── TAM SİPARİŞ GEÇMİŞİ ─────────────────────────────────────────────────────
-// window._orders artık sadece son 21 günü içeriyor (bkz. yukarıdaki onValue).
-// "Siparişler" sekmesi için TÜM geçmiş gerekli — bu yüzden o sekme açıldığında
-// (ve açık kaldığı sürece periyodik olarak) ayrı, tek seferlik bir Firebase
-// okuması yapılır; sürekli açık bir dinleyici değil.
+// İlk açılışta geçmişi yükle, sonra yalnızca değişen siparişleri işle.
 window._allOrdersFull = null;
-async function ensureFullOrders(force) {
-  if (window._allOrdersFull && !force) return;
-  if (!window.FB_GET || !window.FB_DB || !window.FB_REF) return;
-  try {
-    const snap = await window.FB_GET(window.FB_REF(window.FB_DB, 'orders'));
-    const val = snap.val();
-    const list = val ? Object.values(val).sort((a,b) => (b.ts||0)-(a.ts||0)) : [];
-    list.forEach(o => { if (!o.status) o.status = 'paid'; });
-    window._allOrdersFull = list;
-  } catch (e) {
-    console.error('Tüm sipariş geçmişi alınamadı:', e);
-  }
-}
+let historyStarted = false;
 
+function refreshHistory() {
+  if (!document.getElementById('scr-orders').classList.contains('active')) return;
+  renderOrders();
+}
+function ensureFullOrders() {
+  if (!historyStarted && window.watchHistory) {
+    historyStarted = true;
+    window.watchHistory({
+      list: () => window._allOrdersFull,
+      initial(list) { window._allOrdersFull = list; refreshHistory(); },
+      changed: refreshHistory
+    });
+  }
+  refreshHistory();
+}
 let menuSort = {key:'name', dir:1};
 let ordSort  = {key:'date', dir:-1};
 
@@ -673,19 +678,14 @@ function getItemEmoji(id) {
   return it ? (it.emoji||'☕') : '☕';
 }
 
-let _ordersRefreshTimer = null;
 function switchTab(name, btn) {
   document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   const scr = document.getElementById('scr-'+name);
   if (scr) { scr.classList.add('active'); scr.style.display = ''; }
   btn.classList.add('active');
-  if (_ordersRefreshTimer) { clearInterval(_ordersRefreshTimer); _ordersRefreshTimer = null; }
   if (name === 'orders') {
-    renderOrders();
-    ensureFullOrders().then(renderOrders);
-    // Sekme açık kaldığı sürece 45sn'de bir tam geçmiş tazelenir (sürekli değil)
-    _ordersRefreshTimer = setInterval(() => ensureFullOrders(true).then(renderOrders), 45000);
+    ensureFullOrders();
   }
   if (name === 'menu')     { renderMenuCatChips(); renderMenuTable(); }
   if (name === 'devices')  renderDevices();

@@ -8,6 +8,8 @@
     .map(k => JSON.parse(localStorage.getItem(k)));
   const key = entry => prefix + entry.operationId;
 
+  let storageRequested = false;
+  window.updatePendingBackup = showStatus;
   function showStatus() {
     let box = document.getElementById('manual-payment-status');
     if (!box) {
@@ -34,6 +36,27 @@
         row.append(' ', button);
       }
       box.append(row);
+    }
+    const orders = window.pendingOrders || [];
+    const payments = entries();
+    if (orders.length || payments.length) {
+      if (!storageRequested) {
+        storageRequested = true;
+        navigator.storage?.persist?.().catch(()=>{});
+      }
+      const button = document.createElement('button');
+      button.textContent = 'Bekleyen kayıtları indir';
+      button.id = 'pending-backup';
+      button.onclick = () => {
+        const savedAt = new Date().toISOString();
+        const data = JSON.stringify({savedAt,origin:location.origin,orders,payments});
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([data],{type:'application/json'}));
+        link.download = 'asina-bekleyen-'+Date.now()+'.json';
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      };
+      box.append('Eşitleme bitmeden site verilerini silmeyin. ',button);
     }
     box.hidden = !box.childElementCount;
   }
