@@ -30,6 +30,8 @@ with sync_playwright() as pw:
     assert p.evaluate('getActiveMenu().length')==37
     p.evaluate("setSeason('yaz')")
     print('95 ürün, 13 masa, mevsimler ve eski menü yedeği OK')
+    assert p.locator('#staff-name').inner_text()=='Test Telefon'
+    assert p.evaluate("Math.abs(document.querySelector('#staff-name').getBoundingClientRect().width-innerWidth)<2")
     before = p.evaluate("window._orders?.length || 0")
     p.locator('#sc-masa-list button').first.click()
     p.locator('#sc-send-btn').click()
@@ -45,6 +47,7 @@ with sync_playwright() as pw:
     wait("_orders.find(x=>x.id===sample.id)?.masa==='Test 2'")
     p.evaluate("""async()=> {
       const other={...sample,id:crypto.randomUUID(),total:200,ts:Date.now()};
+      other.items=sample.items.map(i=>({...i,opener:{id:'other',name:'Ada'},openingId:other.id}));
       await FB_SET(FB_REF(FB_DB,'orders/'+other.id.replace(/-/g,'_')),other);
       await orderMerge.start([_orders.find(x=>x.id===sample.id),other],'Test 3');
     }""")
@@ -74,6 +77,12 @@ with sync_playwright() as pw:
     second=browser.new_page()
     second.route('https://**/*',lambda r:r.abort())
     second.goto(url)
+    second.locator('#device-name-input').fill('test telefon')
+    second.locator('.device-btn').click()
+    second.get_by_text('Bu ad kullanımda.',exact=False).wait_for(timeout=5000)
+    second.locator('#device-name-input').fill('Deniz')
+    second.locator('.device-btn').click()
+    second.locator('#staff-name').wait_for(timeout=5000)
 
     p.evaluate("document.querySelector('#spk-overlay-input').value='19'; confirmSpk()")
     wait("window.sharedSpk===19")
@@ -81,6 +90,12 @@ with sync_playwright() as pw:
         if second.evaluate("window.sharedSpk===19"): break
         second.wait_for_timeout(100)
     else: raise AssertionError('Ayar eşitlenmedi')
+    second.evaluate('window.firstProfile=staff.current().id')
+    second.evaluate("FB_REMOVE(FB_REF(FB_DB,'staffDevices/'+FB_DEVICE_ID))")
+    second.locator('#device-name-input').fill('Yeni Kullanıcı')
+    second.locator('.device-btn').click()
+    second.locator('#staff-name').wait_for(timeout=5000)
+    assert second.evaluate("staff.current().id!==firstProfile && staff.current().name==='Yeni Kullanıcı'")
     second.close()
     print('Parçalı ödeme ve çift çağrı OK')
     p.evaluate("""async()=>{
@@ -108,8 +123,22 @@ with sync_playwright() as pw:
     p.context.set_offline(False)
     wait("!!window.FB_DB && !document.querySelector('#queued-orders').childElementCount")
     print('Çevrimdışı kuyruk ve yeniden bağlantı OK')
+    wait("staff.current()?.name==='Test Telefon'")
+    p.once('dialog',lambda d:d.accept())
+    p.locator('#staff-name').click()
+    wait("localStorage.staffEnded==='1'")
+    p.reload()
+    p.locator('.device-btn').wait_for()
+    assert p.locator('#device-name-input').input_value()=='Test Telefon'
     p.goto(url+'admin.html')
     wait('window._appReady && window._menu?.length===95')
+    p.get_by_text('Personel',exact=True).click()
+    wait("document.getElementById('staff-list').innerText.includes('Son çıkış')")
+    report=p.locator('#staff-list').inner_text()
+    assert all(t in report for t in ['350,25','Test Telefon · 200','Ada · 150,25','Deniz','İlk giriş']),report
+    p.locator('#staff-date').fill('2020-01-01')
+    wait("document.getElementById('staff-list').innerText.includes('kayıt yok')")
+    print('Tekil cihaz adı, giriş/çıkış, tarih ve açan kişiye göre parçalı satış OK')
     p.get_by_text('📋 Siparişler',exact=True).click()
     wait('window._allOrdersFull?.length===2')
     p.evaluate("manualPayments.setConnected(false); manualPayments.record(_allOrdersFull.find(o=>o.status==='pending'),'nakit',200)")

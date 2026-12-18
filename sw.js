@@ -1,6 +1,6 @@
-const version = 'asina-v34';
+const version = 'asina-v35';
 const assets = ['index.html','admin.html','payments.js','table-bill.js','expense-catalog.js',
-  'order-merge.js','order-queue.js','live-orders.js','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png'];
+  'order-merge.js','order-queue.js','live-orders.js','staff.js','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(version).then(cache=>cache.addAll(assets.map(file=>
     new Request(new URL(file,self.registration.scope),{cache:'reload'}))))
