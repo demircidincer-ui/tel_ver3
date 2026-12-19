@@ -161,6 +161,14 @@ tr:hover td{background:var(--bg);}
   #ec-editor-fields label { display:grid;gap:4px;margin-top:12px; }
   #ec-editor-fields label[hidden] { display:none; }
   .ec-admin-item-actions { display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end; }
+#staff-list h3 {margin:8px 0 16px}
+#staff-list article {margin-top:12px}
+#staff-list summary {cursor:pointer;color:var(--p);font-weight:600}
+.staff-share {background:#e5eeec;border-radius:5px;height:9px;margin:6px 0 12px;overflow:hidden}
+.staff-share i {display:block;height:100%;background:#23766b;border-radius:5px}
+.staff-bars {display:flex;gap:3px;align-items:end;height:84px;margin-top:10px}
+.staff-bars i {flex:1;min-width:0;background:#23766b;border-radius:3px 3px 0 0}
+.staff-axis {display:flex;justify-content:space-between;font-size:12px;color:#536461}
 </style>
 </head>
 <body>
@@ -291,7 +299,11 @@ tr:hover td{background:var(--bg);}
 
     <!-- CİHAZLAR -->
     <div class="screen" id="scr-staff" style="display:none">
-      <label>İşletme günü <input type="date" id="staff-date" onchange="staff.open()" style="padding:8px;font:inherit"></label>
+      <label>Dönem <select id="staff-period" onchange="staff.open()" style="padding:8px;font:inherit">
+        <option value="day">Günlük</option><option value="week">Haftalık</option>
+        <option value="month">Aylık</option><option value="year">Yıllık</option>
+      </select></label>
+      <label>Tarih <input type="date" id="staff-date" onchange="staff.open()" style="padding:8px;font:inherit"></label>
       <p style="margin:12px 0">Gün 02.00’de başlar. Net satışlar siparişi açan kişiye yazılır.</p>
       <div id="staff-list" aria-live="polite"></div>
     </div>
@@ -481,12 +493,12 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
 <script src="./expense-catalog.js?v=35"></script>
 <script src="./payments.js?v=35"></script>
 <!-- FIREBASE -->
-<script src="./staff.js?v=36"></script>
+<script src="./staff.js?v=37"></script>
 <script src="./live-orders.js?v=35"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, onChildRemoved, remove, update,
-         query, orderByChild, startAt, get, runTransaction }
+         query, orderByChild, orderByKey, startAt, endAt, get, runTransaction }
   from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
 
 const db = getDatabase(initializeApp({
@@ -501,7 +513,7 @@ window.FB_UPDATE = update; window.FB_REMOVE = remove; window.FB_PUSH = push;
 window.FB_QUERY = query; window.FB_ORDERBYCHILD = orderByChild; window.FB_STARTAT = startAt; window.FB_GET = get;
 
 let adminConnected=false;
-function markAdminPresence() {
+window.markAdminPresence=function() {
   if (!adminConnected || !window._appReady || document.hidden) return;
   const device=window._devices?.find(d=>d.id===localStorage.getItem('asina_device_id'));
   if (device?.profileId) staff.mark({id:device.profileId,name:device.name}).catch(console.warn);
@@ -552,7 +564,8 @@ onValue(ref(db, 'settings'), snap => {
   }
 }, err => console.error('settings:', err));
 
-window.watchVisits=(day,fn)=>onValue(ref(db,'attendance/'+day),fn);
+window.watchVisits=(range,fn)=>onValue(query(ref(db,'attendance'),orderByKey(),
+  startAt(range.from),endAt(range.to)),fn);
 // Devices
 onValue(ref(db, 'staffDevices'), snap => {
   const val = snap.val();
