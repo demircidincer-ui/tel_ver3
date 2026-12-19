@@ -51,6 +51,7 @@ write(web/'manifest.json',manifest)
 for icon in ['icon-192.png','icon-512.png','apple-touch-icon.png']:
     shutil.copy(Path("staging/icons") / icon, web)
 shutil.copy('staging/catalog.json',web)
+shutil.copy('staging/panel.js',web)
 guard=Path('staging/start.js').read_text()
 for key,val in dict(PROJECT=project,UID=uid,ORIGIN=origin,URL=url,LOCAL=local).items():
     guard=guard.replace('@'+key+'@',json.dumps(val))
@@ -69,12 +70,11 @@ function doLogout() { location.href='./index.html'; }
 // ── UTILS""",html,flags=re.S)
         html=re.sub(r'function openPassModal.*?// ── MASA','function closePassModal() {}\n// ── MASA',html,flags=re.S)
         html=re.sub(r'.*onclick="openPassModal\(\)".*','',html)
-        html=html.replace('const db = await start();',"""const db = await start();
-document.querySelector('#login').hidden=true;
-document.querySelector('#login').style.display='none';
-document.querySelector('#app').style.display='block';
-window._appReady=true;
+        html=html.replace('const db = await start();',"""import {unlock} from './panel.js';
+const db = await start();
+await unlock(db);
 renderMenuCatChips(); renderMenuTable();""")
+        html=html.replace('onclick="doLogin()"','onclick="doLogin()" disabled')
     else:
         html=html.replace('window._menuMapDirty = true; // lookup', '''if (window._menu) localStorage.setItem('asina_menu',JSON.stringify(window._menu));
   window._menuMapDirty = true; // lookup''')

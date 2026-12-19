@@ -142,11 +142,49 @@ with sync_playwright() as pw:
     assert latest['first']==old_visit['first'] and latest['last']>old_visit['last']
     assert 'exit' not in latest and p.evaluate("!localStorage.staffEnded")
     p.goto(url+'admin.html')
+    secret=os.urandom(15).hex()
+    p.locator('#repeat-pw').wait_for()
+    assert p.locator('#app').is_hidden()
+    p.fill('#pw',secret)
+    p.fill('#repeat-pw',secret)
+    p.click('.lbtn')
     wait('window._appReady && window._menu?.length===95')
+    assert secret not in p.request.get(root).text()
+    p.click('a[href="index.html"]:visible')
+    p.wait_for_url(url+'index.html')
+    p.go_back()
+    p.wait_for_selector('.lbtn:enabled')
+    assert p.locator('#app').is_hidden()
+    p.fill('#pw',secret+'x')
+    p.click('.lbtn')
+    p.get_by_text('Şifre hatalı').wait_for()
+    assert p.locator('#app').is_hidden() and p.evaluate('!window.FB_DB')
+    p.fill('#pw',secret)
+    p.click('.lbtn')
+    wait('window._appReady && window._menu?.length===95')
+    print('Panel kurulumu, geri dönüşte kilit, hatalı ve doğru şifre OK')
     p.get_by_text('Personel',exact=True).click()
     wait("document.getElementById('staff-list').innerText.includes('Son görülme')")
     report=p.locator('#staff-list').inner_text()
     assert all(t in report for t in ['350,25','Test Telefon · 200','Ada · 150,25','Deniz','İlk bağlantı']),report
+    assert p.locator('.staff-share').count()>=2
+    assert p.evaluate("staff.period('2025-01-01','week').from==='2024-12-30' && staff.period('2024-02-05','month').to==='2024-02-29'")
+    assert p.evaluate("""()=>{
+      const sales=['2024-12-31','2025-01-01','2025-01-06','2025-02-01','2026-01-01'].map((date,i)=>({
+        id:i+1,status:'paid',date,total:2**i,items:[{price:2**i,qty:1,opener:{id:'a',name:'Ada'}}]
+      }));
+      return ['day','week','month','year'].map(unit=>
+        staff.totals(sales,staff.period('2025-01-01',unit),{})[0].cash);
+    }""")==[200,300,600,1400]
+    for unit,n in [('week',7),('month',None),('year',12)]:
+        p.select_option('#staff-period',unit)
+        wait("document.querySelectorAll('.staff-bars').length===2")
+        count=p.locator('.staff-bars').first.locator('i').count()
+        assert (count==n if n else 28<=count<=31)
+        assert '350,25' in p.locator('#staff-list').inner_text()
+    p.locator('summary').first.click()
+    assert p.locator('#staff-list details[open]').count()==1
+    print('Ciro payları, dönem grafikleri ve takvim sınırları OK')
     p.locator('#staff-date').fill('2020-01-01')
     wait("document.getElementById('staff-list').innerText.includes('kayıt yok')")
     print('Tekil cihaz adı, otomatik ilk bağlantı ve son görülme, tarih ve açan kişiye göre parçalı satış OK')
