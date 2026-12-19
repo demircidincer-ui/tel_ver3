@@ -34,6 +34,8 @@ const orderQueue = (() => {
       box.append(row);
     }
     box.hidden = !rows.length;
+    window.pendingOrders = rows;
+    window.updatePendingBackup?.();
   }
   function refresh() {
     render().catch(console.error);
