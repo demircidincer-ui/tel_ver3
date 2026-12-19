@@ -1,4 +1,4 @@
-const version = 'asina-v37';
+const version = 'asina-v38';
 const assets = ['index.html','admin.html','payments.js','table-bill.js','expense-catalog.js',
   'order-merge.js','order-queue.js','live-orders.js','staff.js','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
