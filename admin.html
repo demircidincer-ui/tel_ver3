@@ -161,6 +161,45 @@ tr:hover td{background:var(--bg);}
   #ec-editor-fields label { display:grid;gap:4px;margin-top:12px; }
   #ec-editor-fields label[hidden] { display:none; }
   .ec-admin-item-actions { display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end; }
+body:has(#scr-staff.active){overflow:hidden}
+#scr-staff{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;z-index:2000;background:#faf6f1;color:#122b27;font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:calc(18px + env(safe-area-inset-top)) 14px 40px}
+#scr-staff .sheet{max-width:610px;margin:auto}
+#scr-staff button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:42px}
+#scr-staff button:active{opacity:.65}
+#scr-staff button:disabled{opacity:.3}
+#scr-staff .mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:10px;font-size:18px}
+#scr-staff .mast button{text-align:left;font-weight:600;font-size:16px}
+#scr-staff .mast b{justify-self:end;font: bold 23px Georgia;color:#915332}
+#scr-staff .segments{display:flex;border:1px solid #ded7cf;border-radius:14px;padding:3px}
+#scr-staff .segments button{flex:1;font-size:14px;font-weight:600;border-radius:11px}
+#scr-staff button[aria-pressed=true]{background:#103f38;color:white}
+#scr-staff .spread{display:flex;justify-content:space-between;align-items:center;gap:9px}
+#scr-staff .choose{position:relative;flex:1;text-align:center;font-weight:650;cursor:pointer}
+#staff-date{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#scr-staff .arrow{width:44px;font-size:26px}
+#scr-staff section{background:white;margin:10px 0;border-radius:17px;padding:15px;box-shadow:0 3px 10px #603b2010,0 1px 2px #603b2010;overflow-wrap:anywhere}
+#scr-staff h3{font-size:18px;margin:0 0 10px}
+#scr-staff .muted{color:#62706c;font-size:13px}
+#scr-staff .ring{position:relative;width:39%;max-width:150px;aspect-ratio:1;flex:none;border-radius:50%;background:#eee}
+#scr-staff .ring:before{content:"";position:absolute;inset:25%;border-radius:50%;background:white}
+#scr-staff .ring span{white-space:nowrap;position:absolute;color:white;transform:translate(-50%,-50%);font-size:clamp(9px,2.75vw,12px);font-weight:700}
+#scr-staff .metric{width:55%;border-left:1px solid #ebe5df;padding-left:4%}
+#scr-staff .metric strong{display:block;font-size:clamp(20px,6vw,30px);letter-spacing:-.7px;margin:5px 0}
+#scr-staff .rank{width:100%;display:grid;grid-template-columns:13px 1fr auto auto 12px;align-items:center;gap:7px;text-align:left;padding:11px 0;font-size:14px}
+#scr-staff .rank+.rank,#scr-staff .divide{border-top:1px solid #eee7e0}
+#scr-staff .dot{width:12px;height:12px;border-radius:50%;display:inline-block;background:var(--ink)}
+#scr-staff .track{grid-column:2/5;height:6px;background:#eeeae6;border-radius:6px}
+#scr-staff .track i{display:block;height:100%;background:var(--ink);border-radius:6px}
+#scr-staff .identity{display:flex;align-items:center;gap:14px;margin:18px 0;overflow-wrap:anywhere}
+#scr-staff .avatar{background:var(--ink);border-radius:50%;color:white;font-size:26px;flex:none;width:56px;line-height:56px;text-align:center}
+#scr-staff .big{font-size:24px;letter-spacing:-.6px;font-weight:700}
+#scr-staff .hero{background:linear-gradient(125deg,#0b372f,#16574c);color:white}
+#scr-staff .hero .spread+.spread{border-top:1px solid #ffffff55;margin-top:12px;padding-top:12px}
+#scr-staff .pill{background:#daf5dc;color:#174f30;display:inline-block;border-radius:9px;padding:3px 9px;font-weight:700}
+#scr-staff .pay{display:flex;overflow:hidden;border-radius:10px;margin-bottom:8px;background:#eee;height:30px;color:white;text-align:center;font:bold 13px/30px system-ui}
+#scr-staff .entry{padding:8px 0}
+#scr-staff summary{cursor:pointer;font-weight:600}
+#scr-staff svg{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
@@ -208,6 +247,7 @@ tr:hover td{background:var(--bg);}
     <button class="tab" onclick="switchTab('orders',this)">📋 Siparişler</button>
     <button class="tab" onclick="switchTab('expenses',this)">Gider Kayıtları</button>
     <button class="tab" onclick="switchTab('expense-menu',this)">Gider Menüsü</button>
+    <button class="tab" onclick="switchTab('staff',this)">Personel</button>
     <button class="tab" onclick="switchTab('devices',this)">📱 Cihazlar<span class="tab-badge" id="devices-tab-badge" style="display:none"></span></button>
   </div>
 
@@ -289,6 +329,23 @@ tr:hover td{background:var(--bg);}
     </div>
 
     <!-- CİHAZLAR -->
+    <div class="screen" id="scr-staff" style="display:none">
+      <div class="sheet">
+        <div class="mast"><button id="staff-back" onclick="staff.back()" aria-label="Geri">‹</button><strong id="staff-title">Personel</strong><b>Aşina</b></div>
+        <div id="staff-controls">
+          <div class="segments" id="staff-period">
+            <button data-unit="day">Günlük</button><button data-unit="week">Haftalık</button>
+            <button data-unit="month">Aylık</button><button data-unit="year">Yıllık</button>
+          </div>
+          <div class="spread">
+            <button class="arrow" onclick="staff.move(-1)" aria-label="Önceki dönem">‹</button>
+            <label class="choose"><span id="staff-label"></span><input id="staff-date" type="date" onchange="staff.open()" aria-label="Tarih seç"></label>
+            <button class="arrow" id="staff-next" onclick="staff.move(1)" aria-label="Sonraki dönem">›</button>
+          </div>
+        </div>
+        <div id="staff-list" aria-live="polite"></div>
+      </div>
+    </div>
     <div class="screen" id="scr-devices" style="display:none">
       <div class="tcard">
         <div class="thead">
@@ -467,15 +524,20 @@ tr:hover td{background:var(--bg);}
 
 <div class="toast" id="toast"></div>
 
-<script src="./table-bill.js?v=3"></script>
-<script src="./expense-catalog.js?v=8"></script>
-<script src="./payments.js?v=12"></script>
+<script>
+if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn);
+</script>
+<script src="./table-bill.js?v=35"></script>
+<script src="./expense-catalog.js?v=35"></script>
+<script src="./payments.js?v=35"></script>
 <!-- FIREBASE -->
-<script src="./live-orders.js?v=10"></script>
+<script src="./staff.js?v=38"></script>
+<script src="./live-orders.js?v=35"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, onChildRemoved, remove, update,
-         query, orderByChild, startAt, get, runTransaction }
+         query, orderByChild, orderByKey, startAt, endAt, get, runTransaction }
   from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
 
 const db = getDatabase(initializeApp({
@@ -489,7 +551,17 @@ window.FB_TRANSACTION = runTransaction; window.FB_DB = db; window.FB_REF = ref; 
 window.FB_UPDATE = update; window.FB_REMOVE = remove; window.FB_PUSH = push;
 window.FB_QUERY = query; window.FB_ORDERBYCHILD = orderByChild; window.FB_STARTAT = startAt; window.FB_GET = get;
 
+let adminConnected=false;
+window.markAdminPresence=function() {
+  if (!adminConnected || !window._appReady || document.hidden) return;
+  const device=window._devices?.find(d=>d.id===localStorage.getItem('asina_device_id'));
+  if (device?.profileId) staff.mark({id:device.profileId,name:device.name}).catch(console.warn);
+}
+setInterval(markAdminPresence,30000);
+document.addEventListener('visibilitychange',markAdminPresence);
 onValue(ref(db, '.info/connected'), snap => {
+  adminConnected=snap.val()===true;
+  markAdminPresence();
   manualPayments.setConnected(snap.val() === true);
   const ok = snap.val() === true;
   const dot = document.getElementById('conn-dot');
@@ -510,6 +582,8 @@ onValue(ref(db, 'menu'), snap => {
 // geçmiş çekilir (bkz. ensureFullOrders / getOrders aşağıda).
 const _liveCutoff = new Date(); _liveCutoff.setDate(_liveCutoff.getDate() - 21);
 const _liveCutoffStr = _liveCutoff.getFullYear() + '-' + String(_liveCutoff.getMonth()+1).padStart(2,'0') + '-' + String(_liveCutoff.getDate()).padStart(2,'0');
+window.watchHistory = state => watchOrders(ref(db,'orders'),
+  {onValue,onChildAdded,onChildChanged,onChildRemoved},state);
 watchOrders(query(ref(db, 'orders'), orderByChild('date'), startAt(_liveCutoffStr)),
   {onValue, onChildAdded, onChildChanged, onChildRemoved}, {
   list: () => window._orders,
@@ -529,13 +603,19 @@ onValue(ref(db, 'settings'), snap => {
   }
 }, err => console.error('settings:', err));
 
+window.watchVisits=(range,fn)=>onValue(query(ref(db,'attendance'),orderByKey(),
+  startAt(range.from),endAt(range.to)),fn);
 // Devices
-onValue(ref(db, 'devices'), snap => {
+onValue(ref(db, 'staffDevices'), snap => {
   const val = snap.val();
   // Firebase key'i id olarak kullan (isimsiz/bozuk kayıtlar için güvenli)
   window._devices = val
     ? Object.entries(val).map(([key, d]) => ({...d, id: d.id || key}))
     : [];
+  if (!window.adminDeviceLoaded) {
+    window.adminDeviceLoaded=true;
+    markAdminPresence();
+  }
   const pendingCount = window._devices.filter(d => d.status === 'pending').length;
   const badge = document.getElementById('devices-tab-badge');
   if (badge) { badge.textContent = pendingCount; badge.style.display = pendingCount > 0 ? 'inline-block' : 'none'; }
@@ -575,8 +655,9 @@ function doLogin() {
     document.getElementById('login').style.display = 'none';
     document.getElementById('app').style.display   = 'block';
     window._appReady = true;
+    document.getElementById('pw').value = '';
+    window.markAdminPresence?.();
     renderMenuCatChips(); renderMenuTable();
-    setTodayDates();
   } else {
     document.getElementById('lerr').textContent = 'Şifre hatalı';
     document.getElementById('pw').value = '';
@@ -590,6 +671,10 @@ function doLogout() {
   document.getElementById('pw').value = '';
   window._appReady = false;
 }
+
+// Tarayıcının geri tuşuyla açık yönetim oturumuna dönülmesini önle.
+window.addEventListener('pagehide', doLogout);
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 // ── UTILS ──
 function fmt(n) { return (n||0).toLocaleString('tr-TR') + ' ₺'; }
@@ -617,36 +702,29 @@ function businessDateStr(d) {
   if (bd.getHours() < BUSINESS_DAY_CUTOFF_HOUR) bd.setDate(bd.getDate() - 1);
   return localDateStr(bd);
 }
-function setTodayDates() {
-  const t = todayStr();
-  const d30 = new Date(); d30.setDate(d30.getDate()-30);
-  document.getElementById('date-from').value = d30.toISOString().slice(0,10);
-  document.getElementById('date-to').value = t;
-}
-
 function getMenu()   { return window._menu   || []; }
 function getOrders() { return (window._allOrdersFull || window._orders || []).flatMap(tableBill.views); }
 
-// ── TAM SİPARİŞ GEÇMİŞİ ─────────────────────────────────────────────────────
-// window._orders artık sadece son 21 günü içeriyor (bkz. yukarıdaki onValue).
-// "Siparişler" sekmesi için TÜM geçmiş gerekli — bu yüzden o sekme açıldığında
-// (ve açık kaldığı sürece periyodik olarak) ayrı, tek seferlik bir Firebase
-// okuması yapılır; sürekli açık bir dinleyici değil.
+// İlk açılışta geçmişi yükle, sonra yalnızca değişen siparişleri işle.
 window._allOrdersFull = null;
-async function ensureFullOrders(force) {
-  if (window._allOrdersFull && !force) return;
-  if (!window.FB_GET || !window.FB_DB || !window.FB_REF) return;
-  try {
-    const snap = await window.FB_GET(window.FB_REF(window.FB_DB, 'orders'));
-    const val = snap.val();
-    const list = val ? Object.values(val).sort((a,b) => (b.ts||0)-(a.ts||0)) : [];
-    list.forEach(o => { if (!o.status) o.status = 'paid'; });
-    window._allOrdersFull = list;
-  } catch (e) {
-    console.error('Tüm sipariş geçmişi alınamadı:', e);
-  }
-}
+let historyStarted = false;
 
+function refreshHistory() {
+  staff.render();
+  if (!document.getElementById('scr-orders').classList.contains('active')) return;
+  renderOrders();
+}
+function ensureFullOrders() {
+  if (!historyStarted && window.watchHistory) {
+    historyStarted = true;
+    window.watchHistory({
+      list: () => window._allOrdersFull,
+      initial(list) { window._allOrdersFull = list; refreshHistory(); },
+      changed: refreshHistory
+    });
+  }
+  refreshHistory();
+}
 let menuSort = {key:'name', dir:1};
 let ordSort  = {key:'date', dir:-1};
 
@@ -681,56 +759,23 @@ function getItemEmoji(id) {
   return it ? (it.emoji||'☕') : '☕';
 }
 
-let _ordersRefreshTimer = null;
 function switchTab(name, btn) {
   document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   const scr = document.getElementById('scr-'+name);
   if (scr) { scr.classList.add('active'); scr.style.display = ''; }
   btn.classList.add('active');
-  if (_ordersRefreshTimer) { clearInterval(_ordersRefreshTimer); _ordersRefreshTimer = null; }
   if (name === 'orders') {
-    renderOrders();
-    ensureFullOrders().then(renderOrders);
-    // Sekme açık kaldığı sürece 45sn'de bir tam geçmiş tazelenir (sürekli değil)
-    _ordersRefreshTimer = setInterval(() => ensureFullOrders(true).then(renderOrders), 45000);
+    ensureFullOrders();
   }
   if (name === 'menu')     { renderMenuCatChips(); renderMenuTable(); }
+  if (name === 'staff') staff.open();
   if (name === 'devices')  renderDevices();
   if (name === 'expense-menu') expenseCatalog.renderAdmin();
   if (name === 'expenses') { setExpenseDates(); renderExpenses(); }
   if (name === 'masa')     renderMasaList();
 }
 
-// ── DASHBOARD ──
-function renderDash() {
-  const orders  = getOrders();
-  const today   = todayStr();
-  const todayOrd = orders.filter(o => o.date === today && o.status === 'paid');
-  const pendingOrd = orders.filter(o => o.status === 'pending');
-  const todayRev = todayOrd.reduce((s,o) => s+o.total, 0);
-  const totalRev = orders.filter(o=>o.status==='paid').reduce((s,o) => s+o.total, 0);
-
-  document.getElementById('dash-stats').innerHTML = `
-    <div class="scard"><div class="sval">${fmt(todayRev)}</div><div class="slbl">Bugünkü Ciro</div></div>
-    <div class="scard"><div class="sval">${todayOrd.length}</div><div class="slbl">Bugün Sipariş</div></div>
-    <div class="scard"><div class="sval" style="color:var(--g)">${pendingOrd.length}</div><div class="slbl">Bekleyen Sipariş</div></div>
-    <div class="scard"><div class="sval">${fmt(totalRev)}</div><div class="slbl">Toplam Ciro</div></div>
-  `;
-
-  const recent = orders.slice(0,10);
-  document.getElementById('dash-orders').innerHTML = recent.length
-    ? recent.map(o => `<tr>
-        <td><b style="color:var(--p)">${o.id}</b></td>
-        <td style="color:var(--muted)">${o.date} ${o.time||''}</td>
-        <td>${(o.items||[]).map(it=>`${it.emoji||'☕'} ${it.name}`).join(', ').slice(0,60)}</td>
-        <td><b>${fmt(o.total)}</b></td>
-        <td><span class="badge badge-${o.status}">${o.status==='paid'?'Ödendi':'Bekliyor'}</span></td>
-      </tr>`).join('')
-    : `<tr><td colspan="5" class="empty">Henüz sipariş yok</td></tr>`;
-}
-
-// ── SİPARİŞLER ──
 function renderOrders() {
   const filter    = document.getElementById('ord-filter')?.value || 'all';
   const payFilter = document.getElementById('ord-pay-filter')?.value || 'all';
@@ -861,69 +906,6 @@ async function deleteOrder(orderId) {
   if (window._orders)        window._orders        = window._orders.filter(o => o.id !== orderId);
   renderOrders();
   toast('🗑️ Sipariş silindi');
-}
-
-// ── SATIŞLAR ──
-function getSalesFiltered() {
-  const from = document.getElementById('date-from')?.value || '';
-  const to   = document.getElementById('date-to')?.value   || todayStr();
-  return getOrders().filter(o => o.status==='paid' && o.date >= from && o.date <= to);
-}
-
-function renderSalesTable() {
-  const paid = getSalesFiltered();
-  const rows = [];
-  paid.forEach(o => {
-    (o.items||[]).forEach(it => {
-      rows.push({date:o.date, orderId:o.id, name:it.name, emoji:it.emoji||'☕', qty:it.qty, price:it.price, total:it.price*it.qty});
-    });
-  });
-  rows.sort((a,b) => b.date.localeCompare(a.date));
-
-  const totalRev = rows.reduce((s,r)=>s+r.total, 0);
-  const totalQty = rows.reduce((s,r)=>s+r.qty, 0);
-  document.getElementById('sales-stats').innerHTML = `
-    <div class="scard"><div class="sval">${fmt(totalRev)}</div><div class="slbl">Toplam Ciro</div></div>
-    <div class="scard"><div class="sval">${paid.length}</div><div class="slbl">Sipariş Sayısı</div></div>
-    <div class="scard"><div class="sval">${totalQty}</div><div class="slbl">Satılan Ürün</div></div>
-    <div class="scard"><div class="sval">${paid.length ? fmt(Math.round(totalRev/paid.length)) : '0 ₺'}</div><div class="slbl">Ort. Sipariş</div></div>
-  `;
-
-  document.getElementById('sales-tbody').innerHTML = rows.length
-    ? rows.map(r=>`<tr>
-        <td>${r.date}</td>
-        <td style="color:var(--p);font-weight:600">${r.orderId}</td>
-        <td>${r.emoji} ${r.name}</td>
-        <td>${r.qty}</td>
-        <td>${fmt(r.price)}</td>
-        <td><b>${fmt(r.total)}</b></td>
-      </tr>`).join('')
-    : `<tr><td colspan="6" class="empty">Satış bulunamadı</td></tr>`;
-
-  renderProductSummary(rows);
-}
-
-function renderProductSummary(rows) {
-  if (!rows) {
-    const paid = getSalesFiltered();
-    rows = [];
-    paid.forEach(o => (o.items||[]).forEach(it => rows.push({name:it.name,emoji:it.emoji||'☕',cat:it.cat||'',qty:it.qty,total:it.price*it.qty})));
-  }
-  const summary = {};
-  rows.forEach(r => {
-    if (!summary[r.name]) summary[r.name] = {name:r.name, emoji:r.emoji, cat:r.cat||'', qty:0, total:0};
-    summary[r.name].qty   += r.qty;
-    summary[r.name].total += r.total;
-  });
-  const sorted = Object.values(summary).sort((a,b)=>b.qty-a.qty);
-  document.getElementById('product-summary-tbody').innerHTML = sorted.length
-    ? sorted.map((s,i)=>`<tr>
-        <td>${s.emoji} <b>${s.name}</b></td>
-        <td style="color:var(--muted)">${s.cat}</td>
-        <td><b style="color:var(--p)">${s.qty}</b></td>
-        <td><b>${fmt(s.total)}</b></td>
-      </tr>`).join('')
-    : `<tr><td colspan="4" class="empty">Veri yok</td></tr>`;
 }
 
 // ── SEZON ──
@@ -1074,23 +1056,18 @@ function deleteItem(id) {
 function exportCSV(type) {
   let rows, filename, headers;
   if (type === 'orders') {
-    headers = ['ID','Tarih','Saat','Ürünler','Toplam','Durum','Ödeme'];
+    headers = ['Sipariş ID','Kayıt ID','Tarih','Saat','Ürünler','Brüt','İndirim','Net','Durum','Ödeme'];
     rows = getOrders().map(o=>[
-      o.id, o.date, o.time||'',
+      o.sourceId || o.id, o.id, o.date, o.time||'',
       (o.items||[]).map(it=>`${it.name} x${it.qty}`).join(' | '),
+      o.grossTotal ?? (o.total + (o.discount || 0)),
+      o.grossTotal == null ? o.discount || 0 : (tableBill.cents(o.grossTotal)-tableBill.cents(o.total))/100,
       o.total,
       o.status==='paid'?'Ödendi':'Bekliyor',
       o.status==='paid' ? (o.paymentMethod==='kart'?'Kart':'Nakit') : ''
     ]);
     filename = 'asina-siparisler.csv';
-  } else {
-    headers = ['Tarih','Sipariş ID','Ürün','Adet','Birim Fiyat','Toplam'];
-    rows = [];
-    getSalesFiltered().forEach(o=>(o.items||[]).forEach(it=>{
-      rows.push([o.date, o.id, it.name, it.qty, it.price, it.price*it.qty]);
-    }));
-    filename = 'asina-satislar.csv';
-  }
+  } else return;
   const bom = '\uFEFF';
   const csv = bom + [headers, ...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
   const a = document.createElement('a');
@@ -1207,7 +1184,7 @@ function renderDevices() {
   if (!window._devices) {
     if (window.FB_DB && window.FB_REF) {
       import('https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js').then(m => {
-        m.get(m.ref(window.FB_DB, 'devices')).then(snap => {
+        m.get(m.ref(window.FB_DB, 'staffDevices')).then(snap => {
           const val = snap.val();
           window._devices = val
             ? Object.entries(val).map(([key, d]) => ({...d, id: d.id || key}))
@@ -1269,13 +1246,12 @@ function renderDevices() {
     const blockBtn = d.status === 'approved'
       ? `<button class="btn btn-d btn-sm" onclick="blockDevice('${fid}')">🚫</button> `
       : '';
-    const editBtn = `<button class="btn btn-o btn-sm" onclick="openEditDeviceModal('${fid}','${fname.replace(/'/g,"\\'")}')">✏️</button> `;
     const delBtn  = `<button class="btn btn-ghost btn-sm" onclick="deleteDevice('${fid}','${fname.replace(/'/g,"\\'")}')">🗑</button>`;
 
     return `<tr>
       <td style="text-align:center">${onlineDot}</td>
       <td><b>${fname || '<em style="color:var(--muted)">İsimsiz</em>'}</b></td>
-      <td style="white-space:nowrap">${approveBtn}${editBtn}${blockBtn}${delBtn}</td>
+      <td style="white-space:nowrap">${approveBtn}${blockBtn}${delBtn}</td>
       <td>${appBadge}</td>
       <td style="color:var(--muted)">${d.platform||'—'}</td>
       <td style="color:var(--muted);white-space:nowrap">${date}</td>
@@ -1287,21 +1263,21 @@ function renderDevices() {
 function approveDevice(id) {
   const d = (window._devices||[]).find(x => x.id === id);
   if (!confirm('"' + (d?.name||id) + '" onaylansın mı?')) return;
-  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'devices/' + id), {status:'approved'});
+  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'staffDevices/' + id), {status:'approved'});
   toast('✅ Cihaz onaylandı');
 }
 
 function blockDevice(id) {
   const d = (window._devices||[]).find(x => x.id === id);
   if (!confirm('"' + (d?.name||id) + '" engellensin mi?')) return;
-  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'devices/' + id), {status:'blocked'});
+  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'staffDevices/' + id), {status:'blocked'});
   toast('🚫 Cihaz engellendi');
 }
 
 function deleteDevice(id, name) {
   if (!id) { toast('❌ Geçersiz cihaz ID'); return; }
   if (!confirm('"' + (name||id) + '" silinsin mi? Cihaz tekrar kayıt isteyebilir.')) return;
-  window.FB_REMOVE(window.FB_REF(window.FB_DB, 'devices/' + id));
+  window.FB_REMOVE(window.FB_REF(window.FB_DB, 'staffDevices/' + id));
   if (window._devices) window._devices = window._devices.filter(x => x.id !== id);
   renderDevices();
   toast('🗑️ Cihaz silindi');
@@ -1312,7 +1288,7 @@ function cleanupNameless() {
   if (!nameless.length) { toast('İsimsiz cihaz yok'); return; }
   if (!confirm(nameless.length + ' isimsiz cihaz silinsin mi?')) return;
   nameless.forEach(d => {
-    if (d.id) window.FB_REMOVE(window.FB_REF(window.FB_DB, 'devices/' + d.id));
+    if (d.id) window.FB_REMOVE(window.FB_REF(window.FB_DB, 'staffDevices/' + d.id));
   });
   window._devices = (window._devices||[]).filter(d => d.name && d.name.trim());
   renderDevices();
@@ -1328,7 +1304,7 @@ function deleteAllExceptKeep(keepNames) {
   if (!toDelete.length) { toast('Silinecek cihaz yok'); return; }
   if (!confirm(toDelete.length + ' cihaz silinecek. Devam?')) return;
   toDelete.forEach(d => {
-    if (d.id) window.FB_REMOVE(window.FB_REF(window.FB_DB, 'devices/' + d.id));
+    if (d.id) window.FB_REMOVE(window.FB_REF(window.FB_DB, 'staffDevices/' + d.id));
   });
   window._devices = (window._devices||[]).filter(d => {
     const n = (d.name||'').toLowerCase().trim();
@@ -1353,7 +1329,7 @@ function saveDeviceName() {
   if (!_editDeviceId) return;
   const name = document.getElementById('edit-device-name-inp').value.trim();
   if (!name) { alert('İsim boş bırakılamaz'); return; }
-  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'devices/' + _editDeviceId), {name});
+  window.FB_UPDATE(window.FB_REF(window.FB_DB, 'staffDevices/' + _editDeviceId), {name});
   if (window._devices) {
     const d = window._devices.find(x => x.id === _editDeviceId);
     if (d) d.name = name;
@@ -1475,6 +1451,7 @@ document.addEventListener('keydown', e => {
 
 // Cihazlar ekranı açıkken her 30sn'de yenile (heartbeat durumunu göster)
 setInterval(() => {
+  staff.render();
   if (document.getElementById('scr-devices')?.classList.contains('active')) {
     renderDevices();
   }

@@ -18,20 +18,21 @@
 <script>
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
+    navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'})
       .then(r => console.log('SW registered'))
       .catch(e => console.log('SW error', e));
   });
 }
 </script>
 
-<script src="./order-queue.js"></script>
-<script src="./table-bill.js?v=3"></script>
-<script src="./expense-catalog.js?v=8"></script>
-<script src="./order-merge.js"></script>
-<script src="./payments.js?v=13"></script>
+<script src="./order-queue.js?v=35"></script>
+<script src="./table-bill.js?v=35"></script>
+<script src="./expense-catalog.js?v=35"></script>
+<script src="./order-merge.js?v=35"></script>
+<script src="./payments.js?v=35"></script>
 <!-- FIREBASE -->
-<script src="./live-orders.js?v=10"></script>
+<script src="./staff.js?v=38"></script>
+<script src="./live-orders.js?v=35"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, onChildRemoved, remove, update, onDisconnect,
@@ -61,8 +62,9 @@ function startHeartbeat() {
   if (!window.FB_DEVICE_ID || window._deviceRegistered !== true) return;
   if (_heartbeatTimer !== null || !presenceConnected || document.visibilityState === 'hidden') return;
   const beatFn = () => {
-    if (document.visibilityState === 'hidden') return; // arka planda yazma
-    update(ref(db, 'devices/' + window.FB_DEVICE_ID), { lastSeen: Date.now() }).catch(err => console.warn('Cihaz durumu:', err));
+    if (document.visibilityState === 'hidden') return;
+    staff.mark().catch(console.warn);
+    update(ref(db, 'staffDevices/' + window.FB_DEVICE_ID), { lastSeen: Date.now() }).catch(err => console.warn('Cihaz durumu:', err));
   };
   _heartbeatTimer = setInterval(beatFn, 30000);
   beatFn();
@@ -106,6 +108,8 @@ onValue(ref(db, 'menu'), snap => {
 // bir sorguyla (ensureStatsData) tek seferlik çekiliyor.
 const _liveCutoff = new Date(); _liveCutoff.setDate(_liveCutoff.getDate() - 21);
 const _liveCutoffStr = _liveCutoff.getFullYear() + '-' + String(_liveCutoff.getMonth()+1).padStart(2,'0') + '-' + String(_liveCutoff.getDate()).padStart(2,'0');
+window.watchHistory = state => watchOrders(ref(db,'orders'),
+  {onValue,onChildAdded,onChildChanged,onChildRemoved},state);
 watchOrders(query(ref(db, 'orders'), orderByChild('date'), startAt(_liveCutoffStr)),
   {onValue, onChildAdded, onChildChanged, onChildRemoved}, {
   list: () => window._orders,
@@ -137,6 +141,15 @@ onChildRemoved(mergeJobs,snap => orderMerge.forget(snap.key));
 
 // Settings
 onValue(ref(db, 'settings'), snap => {
+  const spk = snap.child('iceSpk').val();
+  if (Number.isInteger(spk) && spk >= 1 && spk <= 100 && window.sharedSpk !== spk) {
+    window.sharedSpk = spk;
+    localStorage.setItem('iceSpk', String(spk));
+    rebuildSales();
+    updateDailyBadge();
+    refreshHistory();
+    if (document.getElementById('stock-overlay').classList.contains('open')) renderStockPopup();
+  }
   const val = snap.val();
   if (val) {
     if (val.catOrder)    window._catOrder     = val.catOrder;
@@ -184,11 +197,8 @@ function getDeviceId() {
   return id;
 }
 
-function getDeviceName() {
-  return localStorage.getItem('asina_device_name') || '';
-}
-
 window.FB_DEVICE_ID = getDeviceId();
+localStorage.removeItem('staffEnded');
 
 // ── Cihaz durumu UI yöneticisi ───────────────────────────────────────────────
 function handleDeviceState(device) {
@@ -197,13 +207,16 @@ function handleDeviceState(device) {
   if (!appEl || !devEl) return;
   document.getElementById('startup').hidden = true;
 
-  if (!device) {
+  staff.identify(device);
+  if (!device?.name) {
     window._deviceRegistered = false;
     stopHeartbeat();
     devEl.style.display = 'flex';
     appEl.style.display = 'none';
-    const saved = getDeviceName();
-    if (saved) document.getElementById('device-name-input').value = saved;
+    const field=document.getElementById('device-name-input');
+    field.value='';
+    localStorage.removeItem('asina_device_name');
+    document.getElementById('device-msg').textContent='Bu cihazda kullanacağınız adı girin';
   } else {
     if (window._deviceRegistered === true) return;
     window._deviceRegistered = true;
@@ -219,7 +232,7 @@ function handleDeviceState(device) {
 }
 
 // Cihaz durumunu dinle
-onValue(ref(db, 'devices/' + window.FB_DEVICE_ID), snap => {
+onValue(ref(db, 'staffDevices/' + window.FB_DEVICE_ID), snap => {
   handleDeviceState(snap.val());
 }, err => {
   console.error('device check error:', err);
@@ -228,25 +241,30 @@ onValue(ref(db, 'devices/' + window.FB_DEVICE_ID), snap => {
   if (appEl) appEl.style.display = 'flex';
 });
 
-window.registerDevice = function() {
-  const ua = navigator.userAgent;
-  const platform = ua.includes('iPad') ? 'iPad' : ua.includes('iPhone') ? 'iPhone' : 'Masaüstü';
-  const inputVal = document.getElementById('device-name-input').value.trim();
-  if (!inputVal) {
-    document.getElementById('device-name-input').placeholder = 'Lütfen bir isim girin';
-    document.getElementById('device-name-input').style.borderColor = '#FF3B30';
-    return;
+window.registerDevice = async function() {
+  const field=document.getElementById('device-name-input');
+  const name=field.value.trim().normalize('NFC').replace(/\s+/g,' ');
+  const msg=document.getElementById('device-msg');
+  if (!/^[\p{L}\p{M}0-9 ._-]{1,32}$/u.test(name)) {
+    msg.textContent='En fazla 32 karakterle adınızı girin'; return;
   }
-  const name = inputVal;
-  localStorage.setItem('asina_device_name', name);
-  set(ref(db, 'devices/' + window.FB_DEVICE_ID), {
-    id: window.FB_DEVICE_ID,
-    name: name,
-    status: 'approved',
-    platform: platform,
-    source: 'tel-app',
-    registeredAt: new Date().toISOString()
-  });
+  const id=window.FB_DEVICE_ID, profileId=crypto.randomUUID();
+  const platform=/iPad|iPhone/.exec(navigator.userAgent)?.[0] || 'Diğer';
+  const btn=document.querySelector('.device-btn');
+  btn.disabled=true;
+  try {
+    const result=await runTransaction(ref(db,'staffDevices'), old=>{
+      const all=old || {};
+      if (Object.entries(all).some(([k,v])=>k!==id && v.name?.toLocaleLowerCase('tr-TR')===name.toLocaleLowerCase('tr-TR'))) return;
+      if (all[id]?.name && all[id].name!==name) return;
+      return {...all,[id]:{...all[id],id,name,profileId:all[id]?.profileId || profileId,platform,source:'tel-app',
+        status:all[id]?.status || 'approved',registeredAt:all[id]?.registeredAt || new Date().toISOString()}};
+    },{applyLocally:false});
+    if (!result.committed) { msg.textContent='Bu ad kullanımda. Farklı bir ad girin.'; return; }
+    localStorage.setItem('asina_device_name',name);
+    handleDeviceState(result.snapshot.child(id).val());
+  } catch { msg.textContent='Kayıt yapılamadı. Bağlantıyı kontrol edin.'; }
+  finally { btn.disabled=false; }
 };
 </script>
 
@@ -283,7 +301,7 @@ window.registerDevice = function() {
   /* TOP BAR */
   .topbar {
     flex-shrink: 0;
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 24px 12px;
+    padding: 3px 24px 10px;
     background: var(--bg);
     display: flex; justify-content: space-between; align-items: center;
   }
@@ -1158,7 +1176,7 @@ window.registerDevice = function() {
     <img src="data:image/png;base64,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" alt="Aşına">
     <h3>Aşına · Ayvalık</h3>
     <p id="device-msg">Bu cihazı tanımlamak için<br>bir isim girin</p>
-    <input class="device-input" id="device-name-input" data-personalized-name autocapitalize="words" type="text" placeholder="Örn: Kasa, Mutfak, iPad...">
+    <input class="device-input" id="device-name-input" data-personalized-name autocapitalize="words" type="text" placeholder="Adınız" maxlength="32">
     <button class="device-btn" onclick="registerDevice()">Başla</button>
   </div>
 </div>
@@ -1166,6 +1184,7 @@ window.registerDevice = function() {
 <!-- ANA UYGULAMA -->
 <div class="app" style="display:none">
     <!-- TOP BAR — her zaman üstte, sabit -->
+    <div id="staff-name" style="flex:none;padding:calc(16px + env(safe-area-inset-top,0px)) 8px 0;border:0;background:transparent;color:var(--purple);font:bold 16px system-ui;overflow-wrap:anywhere;text-align:center"></div>
     <div class="topbar">
       <div style="display:flex;align-items:center;gap:10px">
         <img src="data:image/png;base64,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" style="width:44px;height:44px;border-radius:50%;object-fit:cover" alt="Aşına">
@@ -1717,20 +1736,31 @@ orders.forEach(o => { if (!o.status) o.status = 'paid'; }); // eski siparişler 
 function buildSalesFromOrders(ordersList) {
   const result = [];
   ordersList.flatMap(tableBill.views).filter(o => o.status === 'paid').forEach(o => {
+    const rows = [];
     (o.items || []).forEach(it => {
       if (it.type === 'serving' && it.container === 'kilo') {
         const tops = Math.round((it.kg || 0) * getSpk());
-        if (tops > 0) result.push({date:o.date, hour:o.hour, itemId:it.itemId, qty:tops * (it.qty ?? 1), total:(it.price||0) * (it.qty ?? 1), orderId:o.id});
-      } else if (it.type === 'serving' && it.scoops) {
+        rows.push({date:o.date, hour:o.hour, itemId:it.itemId, qty:tops * (it.qty ?? 1), total:(it.price||0) * (it.qty ?? 1), orderId:o.id});
+      } else if (it.type === 'serving' && it.scoops?.length) {
         const scoopQty = it.half ? 0.5 : 1;
         it.scoops.forEach(sc => {
-          result.push({date:o.date, hour:o.hour, itemId:sc.itemId, qty:scoopQty * (it.qty ?? 1), total:sc.price * (it.qty ?? 1), orderId:o.id});
+          rows.push({date:o.date, hour:o.hour, itemId:sc.itemId, qty:scoopQty * (it.qty ?? 1), total:sc.price * (it.qty ?? 1), orderId:o.id});
         });
       } else {
         const netPrice = it.actualPrice !== undefined ? it.actualPrice : it.price;
-        result.push({date:o.date, hour:o.hour, itemId:it.itemId, qty:it.qty, total:netPrice*it.qty, orderId:o.id});
+        rows.push({date:o.date, hour:o.hour, itemId:it.itemId, qty:it.qty, total:netPrice*it.qty, orderId:o.id});
       }
     });
+    // Kümülatif yuvarlama ile son satırda kuruş farkı kalmaz.
+    const gross = rows.reduce((s,r)=>s+tableBill.cents(r.total),0);
+    const net = tableBill.cents(o.total ?? gross/100);
+    let weight = 0, allocated = 0;
+    for (const row of rows) {
+      weight += gross ? tableBill.cents(row.total) : 1;
+      const target = Math.round(net * weight / (gross || rows.length));
+      result.push({...row,sourceId:o.sourceId || o.id,total:(target-allocated)/100});
+      allocated = target;
+    }
   });
   return result;
 }
@@ -1746,7 +1776,7 @@ function updateOrderSales(id, order) {
   if (order?.status === 'pending' || order?.status === 'merging') pendingById.set(id, order);
   if (!order || (order.status !== 'paid' && !order.portions)) return;
   const rows = buildSalesFromOrders([order]);
-  const net = rows.reduce((sum, row) => sum + row.total, 0) - tableBill.views(order).reduce((sum,o) => sum + (o.status === 'paid' ? o.discount || 0 : 0), 0);
+  const net = rows.reduce((sum, row) => sum + tableBill.cents(row.total), 0);
   netByDay.set(order.date, (netByDay.get(order.date) || 0) + net);
   orderContributions.set(id, {date:order.date, net});
   saleRowsByOrder.set(id, rows);
@@ -1759,30 +1789,25 @@ function rebuildSales() {
 }
 rebuildSales();
 
-// ── İSTATİSTİK VERİSİ (tam geçmiş) ──────────────────────────────────────────
-// Canlı `orders` artık sadece son 21 günü içeriyor (bkz. yukarıdaki onValue).
-// Grafik ekranı TÜM geçmişe ihtiyaç duyduğu için, o ekran açıldığında (ve
-// açık kaldığı sürece periyodik olarak) ayrı, tek seferlik bir Firebase
-// okuması yapılır — sürekli açık bir dinleyici DEĞİL, bu yüzden günlük
-// kullanımda (sipariş alma/onaylama) hiçbir ek yük getirmez.
+// İlk açılışta geçmişi yükle, sonra yalnızca değişen siparişleri işle.
 window._allOrdersForStats = null;
+let historyStarted = false;
 let statsSales = [];
-async function ensureStatsData(force) {
-  if (window._allOrdersForStats && !force) return;
-  if (!window.FB_GET || !window.FB_DB || !window.FB_REF) {
-    window._allOrdersForStats = window._orders || orders;
-    statsSales = buildSalesFromOrders(window._allOrdersForStats);
-    return;
+function refreshHistory() {
+  if (!document.getElementById('screen-chart').classList.contains('active')) return;
+  statsSales = buildSalesFromOrders(window._allOrdersForStats || window._orders || []);
+  renderChart();
+}
+function ensureStatsData() {
+  if (!historyStarted && window.watchHistory) {
+    historyStarted = true;
+    window.watchHistory({
+      list: () => window._allOrdersForStats,
+      initial(list) { window._allOrdersForStats = list; refreshHistory(); },
+      changed: refreshHistory
+    });
   }
-  try {
-    const snap = await window.FB_GET(window.FB_REF(window.FB_DB, 'orders'));
-    const val = snap.val();
-    window._allOrdersForStats = val ? Object.values(val) : [];
-  } catch (e) {
-    console.error('İstatistik verisi alınamadı:', e);
-    if (!window._allOrdersForStats) window._allOrdersForStats = window._orders || orders;
-  }
-  statsSales = buildSalesFromOrders(window._allOrdersForStats);
+  refreshHistory();
 }
 let cart = {}; // {itemId: qty}
 let servings = []; // tamamlanmış kaplar [{id,type:'cup'|'külah',scoops:[{itemId,name,emoji,price}]}]
@@ -2001,18 +2026,14 @@ function setDateLabel() {
 setDateLabel();
 
 // ============= TAB SWITCHING =============
-let _statsRefreshTimer = null;
 function switchTab(name, btn) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
   btn.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.setAttribute('aria-current', n === btn ? 'page' : 'false'));
-  if (_statsRefreshTimer) { clearInterval(_statsRefreshTimer); _statsRefreshTimer = null; }
   if (name === 'chart') {
-    ensureStatsData().then(renderChart);
-    // İstatistik ekranı açık kaldığı sürece 45sn'de bir tazelenir (sürekli değil)
-    _statsRefreshTimer = setInterval(() => ensureStatsData(true).then(renderChart), 45000);
+    ensureStatsData();
   }
   if (name === 'sale')     renderSale();
   if (name === 'orders')   renderOrdersScreen();
@@ -2380,7 +2401,8 @@ function getIceStockKg(itemId) {
 }
 
 function getSpk() {
-  return parseInt(localStorage.getItem('iceSpk') || '15', 10);
+  const cached = Number(localStorage.getItem('iceSpk'));
+  return window.sharedSpk ?? (Number.isInteger(cached) && cached >= 1 && cached <= 100 ? cached : 15);
 }
 function openSpkOverlay() {
   const inp = document.getElementById('spk-overlay-input');
@@ -2391,14 +2413,17 @@ function openSpkOverlay() {
 function closeSpkOverlay() {
   document.getElementById('spk-overlay').classList.remove('open');
 }
-function confirmSpk() {
-  const n = parseInt(document.getElementById('spk-overlay-input').value, 10);
-  if (!n || n < 1 || n > 100) { showToast('⚠️ Geçersiz değer'); return; }
-  localStorage.setItem('iceSpk', n);
-  closeSpkOverlay();
-  rebuildSales();
-  renderStockPopup();
-  showToast('✓ 1 kg = ' + n + ' top');
+async function confirmSpk() {
+  const n = document.getElementById('spk-overlay-input').valueAsNumber;
+  if (!Number.isInteger(n) || n < 1 || n > 100) { showToast('⚠️ Geçersiz değer'); return; }
+  if (!window.mergeConnected) { showToast('Ayarı kaydetmek için bağlantı bekleniyor'); return; }
+  try {
+    await FB_SET(FB_REF(FB_DB,'settings/iceSpk'), n);
+    closeSpkOverlay();
+    showToast('✓ 1 kg = ' + n + ' top');
+  } catch {
+    showToast('Ayar kaydedilemedi');
+  }
 }
 
 function openStockPopup() {
@@ -2595,7 +2620,7 @@ function updateCartBar() {
 
 function updateDailyBadge() {
   const today = businessDateStr();
-  document.getElementById('daily-total-badge').textContent = fmt(netByDay.get(today) || 0);
+  document.getElementById('daily-total-badge').textContent = fmt((netByDay.get(today) || 0)/100);
   const count = pendingById.size;
   const pb = document.getElementById('pending-badge');
   const pcb = document.getElementById('pending-count-badge');
@@ -2749,11 +2774,13 @@ async function submitSaleWithDiscount() {
   try {
   const now  = _pendingSaleNow;
   const timeStr = now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
-  const allItems = reviewItems;
+  const opener=staff.current(), creationId=crypto.randomUUID();
+  if (!opener) { showToast('Önce cihaz adını kaydedin'); return; }
+  const allItems = reviewItems.map(line=>({...line,opener,openingId:creationId}));
   const net = allItems.reduce((s, it) => s + it.price * it.qty, 0);
   const masa = _selectedMasa || null;
   await orderQueue.add({
-    creationId: crypto.randomUUID(), ts: Date.now(), date: businessDateStr(now), hour: now.getHours(), time: timeStr,
+    creationId, opener, ts: Date.now(), date: businessDateStr(now), hour: now.getHours(), time: timeStr,
     items: allItems, grossTotal: net, discount: 0, total: net, status: 'pending',
     ...(masa ? { masa } : {})
   });
@@ -2811,6 +2838,9 @@ function setTopSort(s) {
 }
 
 
+function sumRevenue(rows) {
+  return rows.reduce((sum,row)=>sum+tableBill.cents(row.total),0)/100;
+}
 function renderChart() {
   // Grafik ekranı canlı (son 21 gün) `orders`/`sales` yerine tam geçmişi kullanır
   const sales  = statsSales;
@@ -2831,12 +2861,6 @@ function renderChart() {
     salesByDate[s.date].push(s);
   }
 
-  // Tarih bazlı indirim haritası — bar değerlerinden düşmek için
-  const discountByDate = Object.create(null);
-  orders.filter(o => o.status === 'paid' && (o.discount || 0) > 0).forEach(o => {
-    if (o.date) discountByDate[o.date] = (discountByDate[o.date] || 0) + o.discount;
-  });
-  const dateDiscount = (ds) => discountByDate[ds] || 0;
 
   // ── Navigasyon göster/gizle ──────────────────────────────────────────────
   document.getElementById('period-nav').style.display = 'flex';
@@ -2862,15 +2886,12 @@ function renderChart() {
     labels = Array.from({length:24}, (_,i) => i < 10 ? '0'+i : ''+i);
     const byHour = new Array(DAILY_EXT).fill(0);
     const byHourSales = Array.from({length:DAILY_EXT}, () => []);
-    const discountByHour = new Array(DAILY_EXT).fill(0);
     fullSales.forEach(s => {
       const eh = effHour(s.hour);
-      byHour[eh] = (byHour[eh] || 0) + s.total;
+      byHour[eh] = (byHour[eh] || 0) + tableBill.cents(s.total);
       byHourSales[eh].push(s);
     });
-    orders.filter(o => o.status === 'paid' && o.date === targetStr && (o.discount || 0) > 0)
-      .forEach(o => { const eh = effHour(o.hour); discountByHour[eh] = (discountByHour[eh] || 0) + o.discount; });
-    bars = byHour.map((v, i) => Math.max(0, v - discountByHour[i]));
+    bars = byHour.map(n=>n/100);
     // 10:00 öncesinde (gerçek erken saatte) satış varsa başlangıcı o saate çek
     for (let h = 0; h < 10; h++) { if (byHour[h] > 0) { startHour = h; break; } }
     barSalesArr = byHourSales.slice(startHour, DAILY_EXT);
@@ -2925,7 +2946,7 @@ function renderChart() {
       const dayDate = new Date(yr, mo, d);
       labels.push(dayDate.toLocaleDateString('tr-TR', {weekday:'short', day:'numeric'}));
       const daySales = salesByDate[ds] || [];
-      bars.push(daySales.reduce((sum,s) => sum+s.total, 0) - dateDiscount(ds));
+      bars.push(sumRevenue(daySales));
       fullSales.push(...daySales);
       barSalesArr.push(daySales);
     }
@@ -2985,14 +3006,12 @@ function renderChart() {
       const end   = new Date(year, month, actualEnd);
       weekRangesRef.push({start, end});
       const ws = [];
-      let weekDiscount = 0;
       for (let day = s; day <= actualEnd; day++) {
         const ds = year + '-' + String(month+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
         const hits = salesByDate[ds];
         if (hits) ws.push(...hits);
-        weekDiscount += dateDiscount(ds);
       }
-      bars.push(ws.reduce((sum,s) => sum+s.total, 0) - weekDiscount);
+      bars.push(sumRevenue(ws));
       labels.push(s + '-' + actualEnd);
       fullSales.push(...ws);
       barSalesArr.push([...ws]);
@@ -3037,14 +3056,12 @@ function renderChart() {
     for (let m = 0; m < 12; m++) {
       const mDays = new Date(targetYear, m + 1, 0).getDate();
       const ms = [];
-      let monthDiscount = 0;
       for (let d = 1; d <= mDays; d++) {
         const ds = targetYear + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
         const hits = salesByDate[ds];
         if (hits) ms.push(...hits);
-        monthDiscount += dateDiscount(ds);
       }
-      bars.push(ms.reduce((sum,s) => sum+s.total, 0) - monthDiscount);
+      bars.push(sumRevenue(ms));
       labels.push(mNames[m]);
       fullSales.push(...ms);
       barSalesArr.push([...ms]);
@@ -3092,31 +3109,26 @@ function renderChart() {
 
   // ── Ana istatistikler ────────────────────────────────────────────────────
   const displaySales = subSales || fullSales;
-  const totalRev   = displaySales.reduce((s,x) => s+x.total, 0);
+  const totalRev = sumRevenue(displaySales);
   const totalQty   = displaySales.reduce((s,x) => s+x.qty,   0);
-  const paidOrderIds = [...new Set(displaySales.map(x => x.orderId).filter(Boolean))];
-  const orderCount = new Set(paidOrderIds.map(id => id.split('/')[0])).size || (displaySales.length > 0 ? 1 : 0);
-  // İndirim istatistikleri
-  const paidOrderObjs       = orders.filter(o => paidOrderIds.includes(o.id));
-  const totalDiscountForCalc = paidOrderObjs.reduce((s, o) => s + (o.discount || 0), 0);
-  const totalDiscountDisplay = paidOrderObjs.reduce((s, o) => s + Math.max(0, (o.grossTotal || o.total) - o.total), 0);
-  const totalDiscount        = totalDiscountDisplay;
-  const discountCount        = paidOrderObjs.filter(o => (o.grossTotal || 0) > 0 && (o.grossTotal > o.total)).length;
-  const grossRevDisplay      = totalRev;
-  const netRevForCalc        = totalRev - totalDiscountForCalc;
-  const avgOrder             = orderCount ? Math.round(netRevForCalc / orderCount) : 0;
+  const paidOrderIds = new Set(displaySales.map(x => x.orderId));
+  const orderCount = new Set(displaySales.map(x => x.sourceId)).size;
+  const paidOrderObjs = orders.filter(o => paidOrderIds.has(o.id));
+  const discountCents = o => Math.max(0,o.grossTotal == null ? tableBill.cents(o.discount || 0)
+    : tableBill.cents(o.grossTotal)-tableBill.cents(o.total));
+  const totalDiscount = paidOrderObjs.reduce((s,o)=>s+discountCents(o),0)/100;
+  const discountCount = new Set(paidOrderObjs.filter(discountCents).map(o=>o.sourceId || o.id)).size;
+  const grossRevDisplay = totalRev + totalDiscount;
+  const avgOrder             = orderCount ? Math.round(totalRev / orderCount) : 0;
 
   // Bar seçiliyken önceki bar'ın satışlarını karşılaştırma kaynağı olarak kullan
   const cmpSales = (subSales && selectedBarIdx !== null && selectedBarIdx > 0)
     ? barSalesArr[selectedBarIdx - 1] || []
     : prevSales;
 
-  const prevRevGross  = cmpSales.reduce((s,x) => s+x.total, 0);
+  const prevRev = sumRevenue(cmpSales);
   const prevQty       = cmpSales.reduce((s,x) => s+x.qty,   0);
-  const prevOrdSet    = [...new Set(cmpSales.map(x => x.orderId).filter(Boolean))];
-  const prevOrdCount  = prevOrdSet.length || (cmpSales.length > 0 ? 1 : 0);
-  const prevDiscount  = orders.filter(o => prevOrdSet.includes(o.id)).reduce((s,o) => s + (o.discount || 0), 0);
-  const prevRev       = prevRevGross - prevDiscount;
+  const prevOrdCount = new Set(cmpSales.map(x => x.sourceId)).size;
   const prevAvgOrd    = prevOrdCount ? Math.round(prevRev / prevOrdCount) : 0;
 
   // Değişim badge üretici: önceki veri yoksa gösterme
@@ -3128,7 +3140,7 @@ function renderChart() {
     return `<div class="stat-change ${cls}">${arrow} ${pct > 0 ? '+' : ''}${pct}%</div>`;
   };
 
-  const avgDailyRev     = (periodDays > 0 && !subSales) ? Math.round(netRevForCalc / periodDays) : 0;
+  const avgDailyRev     = (periodDays > 0 && !subSales) ? Math.round(totalRev / periodDays) : 0;
   const prevAvgDailyRev = (prevPeriodDays > 0 && !subSales) ? Math.round(prevRev / prevPeriodDays) : 0;
   const avgDailyCard = (periodDays > 0 && !subSales)
     ? `<div class="stat-card"><div class="stat-val" style="font-size:15px">${avgDailyRev > 0 ? fmt(avgDailyRev) : '—'}</div>${mkBadge(avgDailyRev, prevAvgDailyRev)}<div class="stat-lbl">Ort. Günlük</div></div>`
@@ -3176,11 +3188,11 @@ function renderChart() {
   document.getElementById('stats-row').innerHTML = `
     <div class="stat-hero">
       <div>
-        <div class="stat-hero-val">${fmt(netRevForCalc)}</div>
+        <div class="stat-hero-val">${fmt(totalRev)}</div>
         <div class="stat-hero-lbl">${totalDiscount > 0 ? 'Net Ciro' : 'Ciro'}</div>
         ${heroSub ? `<div class="stat-hero-sub">${heroSub}</div>` : ''}
       </div>
-      ${mkBadge(netRevForCalc, prevRev) ? `<div style="background:var(--purple-pale);border-radius:8px;padding:3px 7px;font-size:12px">${mkBadge(netRevForCalc, prevRev)}</div>` : ''}
+      ${mkBadge(totalRev, prevRev) ? `<div style="background:var(--purple-pale);border-radius:8px;padding:3px 7px;font-size:12px">${mkBadge(totalRev, prevRev)}</div>` : ''}
     </div>
     <div class="stat-pills">
       <div class="stat-pill">
@@ -3255,10 +3267,10 @@ function renderChart() {
   const qMap = {}, rMap = {};
   displaySales.forEach(s => {
     qMap[s.itemId] = (qMap[s.itemId] || 0) + s.qty;
-    rMap[s.itemId] = (rMap[s.itemId] || 0) + s.total;
+    rMap[s.itemId] = (rMap[s.itemId] || 0) + tableBill.cents(s.total);
   });
   const allItems = [...new Set([...Object.keys(qMap),...Object.keys(rMap)])]
-    .map(id => ({id, qty: qMap[id]||0, rev: rMap[id]||0}))
+    .map(id => ({id, qty: qMap[id]||0, rev: (rMap[id]||0)/100}))
     .sort((a,b) => topItemSort === 'rev' ? b.rev - a.rev : b.qty - a.qty);
   const maxVal = allItems.length ? (topItemSort === 'rev' ? allItems[0].rev : allItems[0].qty) : 1;
   const barColors = ['linear-gradient(90deg,#F0C96E,#C9963A)','linear-gradient(90deg,var(--purple-light),var(--purple))','linear-gradient(90deg,#7BC8A4,#3D9970)','linear-gradient(90deg,#F4845F,#E25D3B)','linear-gradient(90deg,#89D0E5,#4BA3C3)'];
@@ -3266,8 +3278,7 @@ function renderChart() {
   // ── Kategori görünümü ──────────────────────────────────────────────────────
   const catMap = {};
   allItems.forEach(({id, qty, rev}) => {
-    const item = getItemById(+id);
-    if (!item) return;
+    const item = getItemById(+id) || {name:'Eski ürün ' + id};
     const cat = item.cat || 'Diğer';
     if (!catMap[cat]) catMap[cat] = { qty: 0, rev: 0, items: [] };
     catMap[cat].qty += qty;
@@ -3335,7 +3346,7 @@ function renderChart() {
   window._catDetailPrevData = prevCatMap;
 
   const containerCounts = {cup: 0, külah: 0, yarım: 0, kilo: 0};
-  orders.filter(o => paidOrderIds.includes(o.id)).forEach(o => {
+  paidOrderObjs.forEach(o => {
     (o.items || []).forEach(it => {
       if (it.type !== 'serving') return;
       if (it.container === 'kilo') containerCounts.kilo++;
@@ -3386,7 +3397,7 @@ function renderChart() {
       : bars.map((v,i) => ({label:labels[i], value:v})),
     topItems: allItems.map(({id,qty,rev}) => {
       const item = getItemById(+id);
-      return item ? {name:item.name, qty, rev} : null;
+      return {name:item?.name || 'Eski ürün ' + id, qty, rev};
     }).filter(Boolean)
   };
 }
@@ -3988,8 +3999,8 @@ function applyItemDiscounts() {
   const o = orders.find(x => x.id === _discountOrderId);
   if (!o) return;
   const gross = o.grossTotal || o.total;
-  const val = parseFloat(document.getElementById('disc-received-input').value);
-  if (isNaN(val) || val < 0) { showToast('⚠️ Geçerli bir tutar girin'); return; }
+  const val = document.getElementById('disc-received-input').valueAsNumber;
+  if (!tableBill.validMoney(val)) { showToast('⚠️ Geçerli bir tutar girin'); return; }
   if (val > gross) { showToast('⚠️ Alınan tutar toplamdan fazla olamaz'); return; }
   _paymentAmount = val;
   closeItemDiscount();
@@ -4159,10 +4170,10 @@ function finishTablePicker(accept) {
     const additions = cartOrderItems();
     if (!additions.length) return;
     for (const line of additions) {
-      const existing = !line.type && editLines.find(l => !l.type && l.itemId === line.itemId &&
+      const existing = !line.type && editLines.find(l => l.opener?.id===editBase.opener?.id && !l.type && l.itemId === line.itemId &&
         l.price === line.price && l.name === line.name && l.vatRate === line.vatRate && l.actualPrice === undefined);
       if (existing) existing.qty += line.qty;
-      else editLines.push(line);
+      else editLines.push({...line,...(editBase.opener ? {opener:editBase.opener,openingId:editBase.creationId} : {})});
     }
   }
   ({cart, servings, currentCat, buildingServing} = tablePicker);
