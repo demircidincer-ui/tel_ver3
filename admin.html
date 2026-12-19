@@ -161,14 +161,45 @@ tr:hover td{background:var(--bg);}
   #ec-editor-fields label { display:grid;gap:4px;margin-top:12px; }
   #ec-editor-fields label[hidden] { display:none; }
   .ec-admin-item-actions { display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end; }
-#staff-list h3 {margin:8px 0 16px}
-#staff-list article {margin-top:12px}
-#staff-list summary {cursor:pointer;color:var(--p);font-weight:600}
-.staff-share {background:#e5eeec;border-radius:5px;height:9px;margin:6px 0 12px;overflow:hidden}
-.staff-share i {display:block;height:100%;background:#23766b;border-radius:5px}
-.staff-bars {display:flex;gap:3px;align-items:end;height:84px;margin-top:10px}
-.staff-bars i {flex:1;min-width:0;background:#23766b;border-radius:3px 3px 0 0}
-.staff-axis {display:flex;justify-content:space-between;font-size:12px;color:#536461}
+body:has(#scr-staff.active){overflow:hidden}
+#scr-staff{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;z-index:2000;background:#faf6f1;color:#122b27;font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:calc(18px + env(safe-area-inset-top)) 14px 40px}
+#scr-staff .sheet{max-width:610px;margin:auto}
+#scr-staff button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:42px}
+#scr-staff button:active{opacity:.65}
+#scr-staff button:disabled{opacity:.3}
+#scr-staff .mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:10px;font-size:18px}
+#scr-staff .mast button{text-align:left;font-weight:600;font-size:16px}
+#scr-staff .mast b{justify-self:end;font: bold 23px Georgia;color:#915332}
+#scr-staff .segments{display:flex;border:1px solid #ded7cf;border-radius:14px;padding:3px}
+#scr-staff .segments button{flex:1;font-size:14px;font-weight:600;border-radius:11px}
+#scr-staff button[aria-pressed=true]{background:#103f38;color:white}
+#scr-staff .spread{display:flex;justify-content:space-between;align-items:center;gap:9px}
+#scr-staff .choose{position:relative;flex:1;text-align:center;font-weight:650;cursor:pointer}
+#staff-date{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#scr-staff .arrow{width:44px;font-size:26px}
+#scr-staff section{background:white;margin:10px 0;border-radius:17px;padding:15px;box-shadow:0 3px 10px #603b2010,0 1px 2px #603b2010;overflow-wrap:anywhere}
+#scr-staff h3{font-size:18px;margin:0 0 10px}
+#scr-staff .muted{color:#62706c;font-size:13px}
+#scr-staff .ring{position:relative;width:39%;max-width:150px;aspect-ratio:1;flex:none;border-radius:50%;background:#eee}
+#scr-staff .ring:before{content:"";position:absolute;inset:25%;border-radius:50%;background:white}
+#scr-staff .ring span{white-space:nowrap;position:absolute;color:white;transform:translate(-50%,-50%);font-size:clamp(9px,2.75vw,12px);font-weight:700}
+#scr-staff .metric{width:55%;border-left:1px solid #ebe5df;padding-left:4%}
+#scr-staff .metric strong{display:block;font-size:clamp(20px,6vw,30px);letter-spacing:-.7px;margin:5px 0}
+#scr-staff .rank{width:100%;display:grid;grid-template-columns:13px 1fr auto auto 12px;align-items:center;gap:7px;text-align:left;padding:11px 0;font-size:14px}
+#scr-staff .rank+.rank,#scr-staff .divide{border-top:1px solid #eee7e0}
+#scr-staff .dot{width:12px;height:12px;border-radius:50%;display:inline-block;background:var(--ink)}
+#scr-staff .track{grid-column:2/5;height:6px;background:#eeeae6;border-radius:6px}
+#scr-staff .track i{display:block;height:100%;background:var(--ink);border-radius:6px}
+#scr-staff .identity{display:flex;align-items:center;gap:14px;margin:18px 0;overflow-wrap:anywhere}
+#scr-staff .avatar{background:var(--ink);border-radius:50%;color:white;font-size:26px;flex:none;width:56px;line-height:56px;text-align:center}
+#scr-staff .big{font-size:24px;letter-spacing:-.6px;font-weight:700}
+#scr-staff .hero{background:linear-gradient(125deg,#0b372f,#16574c);color:white}
+#scr-staff .hero .spread+.spread{border-top:1px solid #ffffff55;margin-top:12px;padding-top:12px}
+#scr-staff .pill{background:#daf5dc;color:#174f30;display:inline-block;border-radius:9px;padding:3px 9px;font-weight:700}
+#scr-staff .pay{display:flex;overflow:hidden;border-radius:10px;margin-bottom:8px;background:#eee;height:30px;color:white;text-align:center;font:bold 13px/30px system-ui}
+#scr-staff .entry{padding:8px 0}
+#scr-staff summary{cursor:pointer;font-weight:600}
+#scr-staff svg{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
@@ -299,13 +330,21 @@ tr:hover td{background:var(--bg);}
 
     <!-- CİHAZLAR -->
     <div class="screen" id="scr-staff" style="display:none">
-      <label>Dönem <select id="staff-period" onchange="staff.open()" style="padding:8px;font:inherit">
-        <option value="day">Günlük</option><option value="week">Haftalık</option>
-        <option value="month">Aylık</option><option value="year">Yıllık</option>
-      </select></label>
-      <label>Tarih <input type="date" id="staff-date" onchange="staff.open()" style="padding:8px;font:inherit"></label>
-      <p style="margin:12px 0">Gün 02.00’de başlar. Net satışlar siparişi açan kişiye yazılır.</p>
-      <div id="staff-list" aria-live="polite"></div>
+      <div class="sheet">
+        <div class="mast"><button id="staff-back" onclick="staff.back()" aria-label="Geri">‹</button><strong id="staff-title">Personel</strong><b>Aşina</b></div>
+        <div id="staff-controls">
+          <div class="segments" id="staff-period">
+            <button data-unit="day">Günlük</button><button data-unit="week">Haftalık</button>
+            <button data-unit="month">Aylık</button><button data-unit="year">Yıllık</button>
+          </div>
+          <div class="spread">
+            <button class="arrow" onclick="staff.move(-1)" aria-label="Önceki dönem">‹</button>
+            <label class="choose"><span id="staff-label"></span><input id="staff-date" type="date" onchange="staff.open()" aria-label="Tarih seç"></label>
+            <button class="arrow" id="staff-next" onclick="staff.move(1)" aria-label="Sonraki dönem">›</button>
+          </div>
+        </div>
+        <div id="staff-list" aria-live="polite"></div>
+      </div>
     </div>
     <div class="screen" id="scr-devices" style="display:none">
       <div class="tcard">
@@ -493,7 +532,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
 <script src="./expense-catalog.js?v=35"></script>
 <script src="./payments.js?v=35"></script>
 <!-- FIREBASE -->
-<script src="./staff.js?v=37"></script>
+<script src="./staff.js?v=38"></script>
 <script src="./live-orders.js?v=35"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
