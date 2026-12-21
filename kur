@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=asina-pos-test
+if [[ "$(gcloud config get-value project)" != "$project" ]]; then
+  echo "Yanlış proje. Yalnız asina-pos-test seçiliyken çalışır."
+  exit 1
+fi
+# Only select the approved test UID. Never print account records or tokens.
+uid=$(python3 - <<'PY'
+import hashlib, json, subprocess, urllib.request
+token=subprocess.check_output(['gcloud','auth','print-access-token'],text=True).strip()
+req=urllib.request.Request('https://identitytoolkit.googleapis.com/v1/projects/asina-pos-test/accounts:batchGet?maxResults=100',
+    headers={'Authorization':'Bearer '+token,'X-Goog-User-Project':'asina-pos-test'})
+with urllib.request.urlopen(req,timeout=30) as response:
+    users=json.load(response).get('users',[])
+for user in users:
+    uid=user['localId']
+    if not user.get('disabled') and hashlib.sha256(uid.encode()).hexdigest()=='358105f91a64480989299213ee8485a18bdf44c1d428bc40bd4d6d0125b6b546':
+        print(uid)
+        break
+else:
+    raise SystemExit('Test kullanıcısı doğrulanamadı.')
+PY
+)
+tmp=$(mktemp -d)
+git archive HEAD | tar -x -C "$tmp"
+cd "$tmp"
+python3 staging/build.py "$project" "$uid"
+cd out-test
+npx --yes firebase-tools@16.0.1 deploy --only hosting --project "$project"
