@@ -5,6 +5,11 @@ const consumption=(()=>{
   const normalize=s=>String(s).trim().replace(/\s+/g,' ').toLocaleLowerCase('tr');
   const preparationWater=name=>water.has(normalize(name).replaceAll('ı','i'));
   const stockRows=rows=>rows.filter(([name])=>!preparationWater(name));
+  // Eski kartlar aynı başlangıç adı için tüm cihazlarda aynı kimliği alır.
+  // Kimlik yeni belgelerde saklandığından gösterim adından bağımsız kalır.
+  const idFor=name=>'m_'+Array.from(new TextEncoder().encode(normalize(name)),b=>b.toString(16).padStart(2,'0')).join('');
+  const cardId=r=>r.materialId||idFor(r.name);
+  const stockKey=r=>cardId(r)+'|'+r.unit;
   let saved;
   function listen(db,ref,onValue){
     if(!['demo-asina-test','asina-pos-test'].includes(db.app.options.projectId))return;
@@ -17,9 +22,9 @@ const consumption=(()=>{
       const count=quantities?quantities[i]:item.qty;
       const recipe=book[item.itemId];
       if(!count||item.type==='serving'||!recipe?.checked||recipe.name!==item.name||!Array.isArray(recipe.rows))continue;
-      for(const [name,n,unit] of stockRows(recipe.rows)){
+      for(const [name,n,unit,materialId] of stockRows(recipe.rows)){
         if(unit==='top'||!Number.isFinite(n)||n<=0)continue;
-        rows.push({name,unit,qty:Math.round(n*1000)*count/1000});
+        rows.push({name,unit,materialId:materialId||idFor(name),qty:Math.round(n*1000)*count/1000});
       }
     }
     return rows;
@@ -46,8 +51,8 @@ const consumption=(()=>{
       if(!d.usage){
         docs.push(d);
         for(const r of d.rows){
-          const k=normalize(r.name)+'|'+r.unit;
-          const v=items.get(k)||{name:r.name,unit:r.unit,qty:0,value:0,cost:0};
+          const k=stockKey(r);
+          const v=items.get(k)||{materialId:cardId(r),name:r.name,unit:r.unit,qty:0,value:0,cost:0};
           if(d.kind==='Sayım'&&Number.isFinite(d.counted)){
             v.qty=Math.round(d.counted*scale);
             v.value=Math.round(v.cost*v.qty);
@@ -65,7 +70,7 @@ const consumption=(()=>{
         let needed=Math.round(r.qty*scale*factor(r.unit));
         for(const unit of [r.unit,pair[r.unit]]){
           if(!unit||!needed)continue;
-          const v=items.get(normalize(r.name)+'|'+unit);
+          const v=items.get(stockKey({...r,unit}));
           if(!v||v.qty<=0)continue;
           const qty=Math.min(v.qty,Math.round(needed/factor(unit)));
           if(!qty)continue;
@@ -74,12 +79,13 @@ const consumption=(()=>{
           if(v.qty)v.cost=v.value/v.qty;
           needed-=qty*factor(unit);
           docs.push({ts:d.ts,date:d.date,kind:'Tüketim',by:'Satış '+d.by,cents:-cents,
-            rows:[{name:v.name,unit,qty:-qty/scale,cents:-cents}]});
+            rows:[{materialId:v.materialId,name:v.name,unit,qty:-qty/scale,cents:-cents}]});
         }
         if(needed>0)missing.push({name:r.name,qty:needed/scale/factor(r.unit),unit:r.unit,order:d.by,date:d.date});
       }
     }
     return {items,docs,missing};
   }
-  return {listen,preparationWater,stockRows,snapshot,calculate,scale};
+  const compatible=(a,b)=>a===b||pair[a]===b;
+  return {idFor,cardId,stockKey,compatible,listen,preparationWater,stockRows,snapshot,calculate,scale};
 })();

@@ -3,7 +3,7 @@ const stockView=(()=>{
   const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   const money=c=>(c/100).toLocaleString('tr-TR',{maximumFractionDigits:2})+' ₺';
   const norm=s=>s.trim().replace(/\s+/g,' ').toLocaleLowerCase('tr');
-  const key=r=>norm(r.name)+'|'+r.unit;
+  const key=r=>r.ice?norm(r.name)+'|top':consumption.stockKey(r);
   const tabs=['Özet','Malzemeler','Alışveriş','Analiz'];
   const paths=['M3 10 12 2l9 8v11h-6v-8H9v8H3Z','M2 7l10-5 10 5v11l-10 5-10-5ZM2 7l10 5 10-5M12 12v11','M1 3h3l3 14h12l3-10H5M9 21h.2M18 21h.2','M4 21V11M12 21V3M20 21V7','M12 3v18M3 12h18','M3 12h18','M8 5H4v17h16V5h-4M8 2h8v5H8Z'];
   const icon=i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
@@ -35,6 +35,11 @@ const stockView=(()=>{
     }
     for(const r of all){
       r.low=r.level<=.25||!!(r.days&&r.days<=4);
+      const legacy=norm(r.name)+'|'+r.unit;
+      if(!r.ice&&favorites.delete(legacy)){
+        favorites.add(key(r));
+        localStorage.setItem('asina-stock-stars',JSON.stringify([...favorites]));
+      }
       r.star=favorites.has(key(r));
     }
   }

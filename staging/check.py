@@ -138,7 +138,7 @@ with sync_playwright() as pw:
         row=p.locator('#lines fieldset').nth(n)
         row.locator('input').nth(0).fill(name)
         row.locator('input').nth(1).fill(qty)
-        row.locator('select').select_option(unit)
+        row.locator('select[aria-label="Birim"]').select_option(unit)
         row.locator('input').nth(2).fill(cost)
     line(0,'Süt','20','L','900')
     p.click('#more')
@@ -154,6 +154,8 @@ with sync_playwright() as pw:
     wait("!document.querySelector('#supply').inert")
     assert 'zaten' in dialogs[-1],dialogs
     p.fill('#receiptNo','124')
+    line(0,'İçim Süt','1','L','45')
+    p.select_option('#lines .target',label='Kart · Süt')
     p.click('#buy button.primary')
     wait('_stockPayments.filter(e=>e.purchase).length===2')
     before_recipe=p.request.get(root).json()['stockReceipts']
@@ -171,6 +173,8 @@ with sync_playwright() as pw:
     assert 'stok dışı' not in p.inner_text('#rc-list')
     p.fill('#rc-search','Muzlu Süt')
     p.click('.rc-entry')
+    p.locator('#rc-lines input').first.fill('Günlük süt')
+    p.locator('#rc-lines .rc-card').first.select_option(label='Stok · Süt')
     p.locator('#rc-lines input[aria-label="Miktar"]').first.fill('210')
     p.check('#rc-ok')
     p.click('#rc-form .rc-primary')
@@ -207,7 +211,7 @@ with sync_playwright() as pw:
       if(consumption.snapshot({items:[line]},null,book).length||usage.length!==1)return false;
       const sale={id:'s',paymentOperationId:'once',paidTs:2,status:'paid',materialUsage:usage};
       const result=consumption.calculate([{ts:1,rows:[{name:'Salep',unit:'kg',qty:1,cents:10000}]}],[sale,sale]);
-      const v=result.items.get('salep|kg');
+      const v=result.items.get(consumption.stockKey({name:'Salep',unit:'kg'}));
       return v.qty/consumption.scale===0.988 && v.value===9880;
     }""")
     p.evaluate("FB_REMOVE(FB_REF(FB_DB,'orders/AUTO'))")
@@ -224,6 +228,8 @@ with sync_playwright() as pw:
     assert '21 L' in p.inner_text('#balances')
     p.click('[data-page="0"]')
     p.click('[data-page="4"]')
+    p.locator('#lines input').first.fill('İÇİM SÜT')
+    assert p.locator('#lines .target').input_value()==p.evaluate("consumption.idFor('Süt')")
     p.evaluate("""async()=>{
       const c=document.createElement('canvas'),ctx=c.getContext('2d');
       c.width=700;c.height=240;ctx.fillStyle='white';ctx.fillRect(0,0,700,240);

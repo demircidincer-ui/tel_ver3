@@ -5,7 +5,7 @@ const purchases = (() => {
   const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   const money = cents => (cents/100).toLocaleString('tr-TR',{style:'currency',currency:'TRY'});
   const normalize = s => s.trim().replace(/\s+/g,' ').toLocaleLowerCase('tr');
-  const key = r => normalize(r.name)+'|'+r.unit;
+  const key = consumption.stockKey;
   const units = ['adet','L','kg','g','ml','paket','koli'];
   function number(value, places=2) {
     const v=value.trim().replace(',','.');
@@ -59,7 +59,7 @@ const purchases = (() => {
     if(!confirm(`${kind} · ${v.name}\n${v.qty/scale} → ${(v.qty+change)/scale} ${v.unit} · ${money(cents)}`))return;
     const id=crypto.randomUUID();
     const movement={kind,ts:Date.now(),date:todayStr(),by:staff.current().name,cents,
-      rows:[{name:v.name,unit:v.unit,qty:change/scale,cents}]};
+      rows:[{materialId:v.materialId,name:v.name,unit:v.unit,qty:change/scale,cents}]};
     if(kind==='Sayım')movement.counted=q/scale;
     const result=await FB_TRANSACTION(FB_REF(FB_DB,'stockReceipts'),current=>{
       const now=inventory(current).items.get(key(v));
@@ -72,12 +72,13 @@ const purchases = (() => {
     if(!el('balances')) return;
     const {items,docs,missing}=inventory(ledger);
     visible=Array.from(items.values());
+    rebuildCards();
     stockView.update(visible,docs,ready&&!!window._allOrdersForStats,missing);
     const history=Object.entries(docs).sort((a,b)=>b[1].ts-a[1].ts).map(([id,d])=>{
       if(d.kind)return `<p>${esc(d.date+' · '+d.by+' · '+d.kind+' · '+d.rows[0].name)} · ${d.rows[0].qty} ${esc(d.rows[0].unit)} · ${money(d.cents)}</p>`;
       return `<details><summary>${esc(d.no)} · ${money(d.cents)} · ${esc(d.paid?.method||'—')}</summary>
         ${esc(d.date+' · '+d.no+' · '+d.by)}
-        ${d.rows.map(r=>`<p>${esc(r.name)} · ${r.qty} ${esc(r.unit)} × ${money(r.cents/r.qty)} = ${money(r.cents)}</p>`).join('')}
+        ${d.rows.map(r=>`<p>${esc(r.name)}${r.sourceName?' ('+esc(r.sourceName)+')':''} · ${r.qty} ${esc(r.unit)} × ${money(r.cents/r.qty)} = ${money(r.cents)}</p>`).join('')}
         </details>`;
     });
     el('balances').innerHTML=ready?`<b>Malzeme stoku · ${money(visible.reduce((a,v)=>a+v.value,0))}</b><small>Kontrol edilen reçeteler otomatik düşer. Aynı tüketimi tekrar girmeyin. Dondurma takibi Malzemeler sekmesinde.</small>
@@ -93,6 +94,52 @@ const purchases = (() => {
     el('known').replaceChildren(...Array.from(names,name=>new Option(name,name)));
   }
   window.addEventListener('stock-catalog-ready',updateNames);
+  const cards=new Map(),aliases=new Map();
+  function rebuildCards(){
+    cards.clear();aliases.clear();
+    for(const {name,unit,materialId} of visible){
+      if(!cards.has(materialId))cards.set(materialId,{name,materialId,units:[]});
+      cards.get(materialId).units.push(unit);
+    }
+    // Eşleştirme yalnız başarıyla kaydedilen fişten gelir.
+    for(const d of Object.values(ledger).sort((a,b)=>a.ts-b.ts)){
+      if(!d.kind)for(const r of d.rows){
+        if(r.sourceName)aliases.set(normalize(r.sourceName),{id:consumption.cardId(r),unit:r.unit});
+      }
+    }
+    for(const line of el('lines').children)line.refreshCards?.();
+  }
+  function attachCard(line){
+    const [source,,,unit]=line.children;
+    const target=document.createElement('select'),custom=document.createElement('input');
+    target.className='target';target.setAttribute('aria-label','Stok kartı');
+    custom.className='custom';custom.placeholder='Ortak kart adı · ör. Süt';
+    custom.maxLength=70;custom.hidden=true;
+    line.lastElementChild.before(target,custom);
+    line.refreshCards=()=>{
+      const previous=target.value;
+      const options=Array.from(cards.values()).sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+      target.replaceChildren(new Option('Kart · Ürün adını kullan',''),
+        ...options.map(c=>new Option('Kart · '+c.name,c.materialId)),new Option('＋ Ortak kart oluştur','new'));
+      target.value=previous;
+    };
+    line.refreshCards();
+    function suggest(){
+      const alias=aliases.get(normalize(source.value));
+      const card=cards.get(alias?.id||consumption.idFor(source.value));
+      target.value=card?.materialId||'';
+      custom.hidden=true;
+      if(card)unit.value=alias?.unit||card.units[0];
+    }
+    source.addEventListener('input',suggest);
+    target.onchange=()=>{
+      custom.hidden=target.value!=='new';
+      const card=cards.get(target.value);
+      if(card&&!card.units.some(u=>consumption.compatible(u,unit.value)))unit.value=card.units[0];
+      preview();
+    };
+    suggest();
+  }
   function add(r={}){
     const line=document.createElement('fieldset');
     line.innerHTML=`<input aria-label="Malzeme" list="known" placeholder="Malzeme adı" maxlength="70" required>
@@ -105,6 +152,7 @@ const purchases = (() => {
     line.children[4].value=r.price||'';
     line.children[1].onclick=()=>{line.remove(); preview();};
     el('lines').append(line);
+    attachCard(line);
     preview();
   }
   function read(line){
@@ -112,7 +160,16 @@ const purchases = (() => {
     const qty=number(quantity.value,3)/1000,cents=number(price.value);
     if(!normalize(name.value)||!qty||!cents||(['adet','paket','koli'].includes(unit.value)&&!Number.isInteger(qty)))
       throw Error('Ürün adı, miktar, birim ve fiyatı kontrol edin.');
-    return {name:name.value.trim(),qty,unit:unit.value,cents};
+    const sourceName=name.value.trim();
+    const choice=line.querySelector('.target').value;
+    const card=cards.get(choice);
+    const label=card?.name||(choice==='new'?line.querySelector('.custom').value.trim():sourceName);
+    if(!label)throw Error('Yeni stok kartının adını girin.');
+    const materialId=card?.materialId||consumption.idFor(label);
+    const known=cards.get(materialId);
+    if(known&&!known.units.some(u=>consumption.compatible(u,unit.value)))
+      throw Error(label+' için uyumlu birim seçin ('+known.units.join(', ')+').');
+    return {materialId,name:known?.name||label,sourceName,qty,unit:unit.value,cents};
   }
   function preview(){
     let sum=0;
@@ -121,7 +178,7 @@ const purchases = (() => {
       try{
         const r=read(line);
         sum+=r.cents;
-        hint.textContent=money(r.cents/r.qty)+' / '+r.unit;
+        hint.textContent='→ '+r.name+' · '+money(r.cents/r.qty)+' / '+r.unit;
       }catch{hint.textContent='Miktarı ve satır toplamını girin';}
     }
     el('sum').textContent='Geçerli satırlar · '+money(sum);
@@ -133,6 +190,10 @@ const purchases = (() => {
     e.preventDefault();
     const rows=Array.from(el('lines').children,read);
     if(!rows.length) throw Error('Malzeme ekleyin.');
+    for(const row of rows){
+      if(rows.some(x=>normalize(x.sourceName)===normalize(row.sourceName)&&x.materialId!==row.materialId))
+        throw Error('Aynı fiş adı iki karta bağlanamaz.');
+    }
     const cents=rows.reduce((s,r)=>s+r.cents,0);
     if((el('expected').required||el('expected').value)&&number(el('expected').value)!==cents)
       throw Error('Fiş toplamı satırlarla uyuşmuyor.');
@@ -141,7 +202,7 @@ const purchases = (() => {
     const method=el('method').value;
     const doc={no,date,rows,cents,ts:Date.now(),by:staff.current().name};
     doc.paid=stamp(method);
-    if(!confirm(`${no} · ${rows.length} kalem · ${money(cents)}\n${method+' · Stok alımı olarak kaydedilecek'}\nOnaylıyor musunuz?`)) return;
+    if(!confirm(`${rows.filter(x=>x.name!==x.sourceName).map(x=>x.sourceName+' → '+x.name+'\n').join('')}${no} · ${rows.length} kalem · ${money(cents)}\n${method+' · Stok alımı olarak kaydedilecek'}\nOnaylıyor musunuz?`)) return;
     const identity=JSON.stringify([date,normalize(no)]);
     const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identity));
     const id=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
@@ -210,7 +271,7 @@ const purchases = (() => {
     #supply button.primary{background:#174333;color:white;width:100%}
     #supply fieldset{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:5px;padding:9px 0;border:0;min-width:0}
     #supply fieldset input:first-child{grid-column:1/3}
-    #supply fieldset small{grid-column:1/-1}
+    #supply fieldset .target,#supply fieldset .custom,#supply fieldset small{grid-column:1/-1}
     #supply :is(label,p,details,h4,small,output){display:block;margin:9px 0;overflow-wrap:anywhere}
     #supply details{border-top:1px solid #ddd;padding:8px}
     #supply strong{float:right}
@@ -253,5 +314,5 @@ const purchases = (() => {
     reset();summary();
   }
   function move(i,kind){return run(()=>adjust(i,kind));}
-  return {open,listen,parse,move,summary};
+  return {open,listen,parse,move,summary,cards};
 })();
