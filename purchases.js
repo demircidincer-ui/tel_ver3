@@ -32,7 +32,8 @@ const purchases = (() => {
         id,purchase:true,category:'Stok alımı',date:d.paid.date,time:d.paid.time,ts:d.paid.ts,
         amount:d.cents/100,note:['Alış',d.no,d.paid.method,...d.rows.map(r=>r.name+' '+r.qty+' '+r.unit)].join(' · ')
       }));
-      window._expenses=expenses.concat(paid).sort((a,b)=>b.ts-a.ts);
+      window._stockPayments=paid;
+      window._expenses=expenses.slice().sort((a,b)=>b.ts-a.ts);
       refresh();
       summary();
     }
@@ -93,8 +94,14 @@ const purchases = (() => {
       <small>${money(r.value)} · ${money(r.cost*1000)} / ${esc(r.unit)}</small>
       ${['Tüketim','Fire','Sayım'].map(k=>`<button data-move="${i}" data-kind="${k}">${k}</button>`).join(' ')}`).join('')||'Henüz alış yok'}
       <h4>Hareket geçmişi</h4>${history.join('')}`:'Stok bağlantısı bekleniyor';
-    el('known').innerHTML=Array.from(items.values(),r=>`<option value="${esc(r.name)}">`).join('');
+    updateNames();
   }
+  function updateNames(){
+    if(!el('known'))return;
+    const names=new Set([...(window.stockCatalogNames||[]),...visible.map(r=>r.name)]);
+    el('known').replaceChildren(...Array.from(names,name=>new Option(name,name)));
+  }
+  window.addEventListener('stock-catalog-ready',updateNames);
   function add(r={}){
     const line=document.createElement('fieldset');
     line.innerHTML=`<input aria-label="Malzeme" list="known" placeholder="Malzeme adı" maxlength="70" required>
@@ -143,7 +150,7 @@ const purchases = (() => {
     const method=el('method').value;
     const doc={no,date,rows,cents,ts:Date.now(),by:staff.current().name};
     doc.paid=stamp(method);
-    if(!confirm(`${no} · ${rows.length} kalem · ${money(cents)}\n${method+' · Bugünkü giderlere bir kez işlenecek'}\nOnaylıyor musunuz?`)) return;
+    if(!confirm(`${no} · ${rows.length} kalem · ${money(cents)}\n${method+' · Stok alımı olarak kaydedilecek'}\nOnaylıyor musunuz?`)) return;
     const identity=JSON.stringify([date,normalize(no)]);
     const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identity));
     const id=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
@@ -233,7 +240,7 @@ const purchases = (() => {
     <output id="sum"></output>
     <label>Fiş toplamı ₺ · taramada zorunlu<input inputmode="decimal" id="expected"></label>
     <label>Ödeme<select id="method"><option>Nakit</option><option>Kart</option></select></label>
-    <small>Ödenen alış giderlere otomatik yansır. Tekrar girmeyin.</small>
+    <small>Stok alımları ayrı izlenir. Giderlere tekrar girmeyin.</small>
     <button class="primary">Kontrol et ve kaydet</button></form>
     <div id="balances"></div>`;
     el('toggleBuy').onclick=()=>{el('buy').hidden=!el('buy').hidden;};

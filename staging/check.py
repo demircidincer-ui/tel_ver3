@@ -103,7 +103,21 @@ with sync_playwright() as pw:
       await FB_SET(FB_REF(FB_DB,'iceStock/1/batches/example'),{kg:2,ts:Date.now()});
     }""")
     wait("_expenses.some(x=>x.amount===55) && getIceStockKg(1)===2")
-    print('Gider ve stok okuma OK')
+    p.evaluate("""async()=>{
+      await FB_SET(FB_REF(FB_DB,'expenseCatalog'),{
+        fruit:{name:'Meyve',products:{p:{name:'Böğürtlen'}}},
+        mixed:{name:'Aylık',products:{milk:{name:'Süt'},rent:{name:'Kira'},bill:{name:'Su faturası'}}}
+      });
+      await FB_SET(FB_REF(FB_DB,'expenses/old'),{category:'Hammadde',product:'Süt',amount:20,date:todayStr(),id:'old',ts:Date.now()});
+    }""")
+    wait("window.stockCatalogNames?.includes('Böğürtlen') && _expenses.length===2")
+    p.click('.bottom-nav button:has-text("Giderler")')
+    p.click('#ec-categories button:has-text("Aylık")')
+    assert 'Kira' in p.inner_text('#ec-products') and 'Su faturası' in p.inner_text('#ec-products')
+    assert 'Süt' not in p.inner_text('#ec-products')
+    assert all(name not in p.inner_text('#ec-categories') for name in ['Hammadde','Meyve','Sarf Malzeme'])
+    p.click('.bottom-nav button:first-child')
+    print('Gider ve stok ayrımı OK')
     dialogs=[]
     def accept(d):
         dialogs.append(d.message)
@@ -111,6 +125,7 @@ with sync_playwright() as pw:
     p.on('dialog',accept)
     p.click('#nav-stock')
     p.click('[data-page="4"]')
+    assert p.locator('#known option[value="Böğürtlen"]').count()==1
     assert p.locator('#vendor').count()==0
     assert p.locator('#method option').all_text_contents()==['Nakit','Kart']
     for button,capture in [('#takeReceipt','environment'),('#pickReceipt',None)]:
@@ -130,7 +145,7 @@ with sync_playwright() as pw:
     line(1,'Soda','24','adet','480')
     p.select_option('#method','Kart')
     p.click('#buy button.primary')
-    wait('_expenses.filter(e=>e.purchase && e.amount===1380).length===1')
+    wait('_stockPayments.filter(e=>e.purchase && e.amount===1380).length===1')
     p.click('[data-page="4"]')
 
     p.fill('#receiptNo','123')
@@ -140,10 +155,11 @@ with sync_playwright() as pw:
     assert 'zaten' in dialogs[-1],dialogs
     p.fill('#receiptNo','124')
     p.click('#buy button.primary')
-    wait('_expenses.filter(e=>e.purchase).length===2')
+    wait('_stockPayments.filter(e=>e.purchase).length===2')
     p.click('[data-star="0"]')
     p.click('#stock-tabs button:first-child')
     assert '21 L' in p.inner_text('#stock-body')
+    assert p.evaluate('_expenses.length===2 && _expenses.some(e=>e.id==="old") && !_expenses.some(e=>e.purchase)')
     p.click('[data-page="2"]')
     assert p.locator('[data-shop]').count()==2
     p.click('[data-page="3"]')
@@ -165,7 +181,7 @@ with sync_playwright() as pw:
     p.locator("#supply[inert]").wait_for(state="detached",timeout=30000)
     assert p.input_value('#expected')=='65,00',dialogs
     assert p.locator('#lines fieldset').count()==2
-    assert p.evaluate('_expenses.filter(e=>e.purchase).length===2')
+    assert p.evaluate('_stockPayments.filter(e=>e.purchase).length===2')
     p.remove_listener('dialog',accept)
     p.click('#stock-heading button')
     p.click('[data-page="5"]')
@@ -179,7 +195,7 @@ with sync_playwright() as pw:
     p.click('[data-page="6"]')
     p.click('[data-adjust="0"][data-kind="Sayım"]')
     wait("document.querySelector('#balances strong').innerText==='2 L'")
-    assert p.evaluate('_expenses.filter(e=>e.purchase).length===2')
+    assert p.evaluate('_stockPayments.filter(e=>e.purchase).length===2')
     p.remove_listener('dialog',adjust)
     p.evaluate('closeStockPopup()')
     print('Kamera, galeri, alış, mükerrer kayıt, ödeme ve fiş tarama OK')
@@ -241,6 +257,13 @@ with sync_playwright() as pw:
     p.fill('#pw',secret)
     p.click('.lbtn')
     wait('window._appReady && window._menu?.length===95')
+    wait("window._stockPayments?.length===2 && window._expenses?.length===2")
+    p.get_by_role('button',name='Gider Kayıtları',exact=True).click()
+    assert p.locator('#exp-summary .sval').all_text_contents()[1:3]==['75 ₺','1.425 ₺']
+    assert p.evaluate("""document.querySelector('#exp-summary .scard:last-child .sval').textContent===
+      fmt(getOrders().filter(o=>o.date===businessDateStr()&&o.status==='paid').reduce((s,o)=>s+o.total,0)-1500)""")
+    assert 'Hammadde' in p.inner_text('#exp-tbody') and 'Stok alımı' not in p.inner_text('#exp-tbody')
+    print('Gider ve stok tutarları ayrı, net hesap tek düşüm OK')
     print('Panel kurulumu, geri dönüşte kilit, hatalı ve doğru şifre OK')
     p.get_by_role('button',name='Personel',exact=True).click()
     wait("document.querySelectorAll('.rank').length>=3")
