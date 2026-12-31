@@ -109,8 +109,8 @@ with sync_playwright() as pw:
         dialogs.append(d.message)
         d.accept()
     p.on('dialog',accept)
-    p.evaluate('openStockPopup()')
-    p.click('#toggleBuy')
+    p.click('#nav-stock')
+    p.click('[data-page="4"]')
     assert p.locator('#vendor').count()==0
     assert p.locator('#method option').all_text_contents()==['Nakit','Kart']
     for button,capture in [('#takeReceipt','environment'),('#pickReceipt',None)]:
@@ -131,7 +131,7 @@ with sync_playwright() as pw:
     p.select_option('#method','Kart')
     p.click('#buy button.primary')
     wait('_expenses.filter(e=>e.purchase && e.amount===1380).length===1')
-    p.click('#toggleBuy')
+    p.click('[data-page="4"]')
 
     p.fill('#receiptNo','123')
     line(0,'Süt','1','L','45')
@@ -141,8 +141,15 @@ with sync_playwright() as pw:
     p.fill('#receiptNo','124')
     p.click('#buy button.primary')
     wait('_expenses.filter(e=>e.purchase).length===2')
+    p.click('[data-star="0"]')
+    p.click('#stock-tabs button:first-child')
+    assert '21 L' in p.inner_text('#stock-body')
+    p.click('[data-page="2"]')
+    assert p.locator('[data-shop]').count()==2
+    p.click('[data-page="3"]')
     assert '21 L' in p.inner_text('#balances')
-    p.click('#toggleBuy')
+    p.click('[data-page="0"]')
+    p.click('[data-page="4"]')
     p.evaluate("""async()=>{
       const c=document.createElement('canvas'),ctx=c.getContext('2d');
       c.width=700;c.height=240;ctx.fillStyle='white';ctx.fillRect(0,0,700,240);
@@ -160,13 +167,17 @@ with sync_playwright() as pw:
     assert p.locator('#lines fieldset').count()==2
     assert p.evaluate('_expenses.filter(e=>e.purchase).length===2')
     p.remove_listener('dialog',accept)
+    p.click('#stock-heading button')
+    p.click('[data-page="5"]')
     def adjust(d):
         if d.type=='prompt': d.accept('2')
         else: d.accept()
     p.on('dialog',adjust)
-    p.click('[data-move="0"][data-kind="Fire"]')
+    p.click('[data-adjust="0"][data-kind="Fire"]')
     wait("document.querySelector('#balances').innerText.includes('19 L')")
-    p.click('[data-move="0"][data-kind="Sayım"]')
+    p.click('[data-page="0"]')
+    p.click('[data-page="6"]')
+    p.click('[data-adjust="0"][data-kind="Sayım"]')
     wait("document.querySelector('#balances strong').innerText==='2 L'")
     assert p.evaluate('_expenses.filter(e=>e.purchase).length===2')
     p.remove_listener('dialog',adjust)

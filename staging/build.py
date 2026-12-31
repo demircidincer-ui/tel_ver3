@@ -30,6 +30,8 @@ if not local:
         'database':{'rules':'database.rules.json'}})
     rule = f"auth != null && auth.uid === '{uid}'"
     write(out/'database.rules.json', {'rules':{'.read':rule,'.write':rule,'orders':{'.indexOn':['date']}}})
+for file in ['stock.js','stock.css','stock-art.png']:
+    shutil.copy(file,web)
 for name in ['purchases','staff','order-queue','order-merge','live-orders','table-bill','payments','expense-catalog']:
     shutil.copy(name+'.js',web)
 cdn='https://www.gstatic.com/firebasejs/10.7.1/'

@@ -80,6 +80,7 @@ const purchases = (() => {
     if(!el('balances')) return;
     const items=inventory(ledger);
     visible=Array.from(items.values());
+    stockView.update(visible,Object.values(ledger),ready);
     const history=Object.entries(ledger).sort((a,b)=>b[1].ts-a[1].ts).map(([id,d])=>{
       if(d.kind)return `<p>${esc(d.date+' · '+d.by+' · '+d.kind+' · '+d.rows[0].name)} · ${d.rows[0].qty} ${esc(d.rows[0].unit)} · ${money(d.cents)}</p>`;
       return `<details><summary>${esc(d.no)} · ${money(d.cents)} · ${esc(d.paid?.method||'—')}</summary>
@@ -87,7 +88,7 @@ const purchases = (() => {
         ${d.rows.map(r=>`<p>${esc(r.name)} · ${r.qty} ${esc(r.unit)} × ${money(r.cents/r.qty)} = ${money(r.cents)}</p>`).join('')}
         </details>`;
     });
-    el('balances').innerHTML=ready?`<b>Malzeme stoku · ${money(visible.reduce((a,v)=>a+v.value,0))}</b><small>Satış tüketimini elle girin. Dondurma takibi aşağıda ayrı.</small>
+    el('balances').innerHTML=ready?`<b>Malzeme stoku · ${money(visible.reduce((a,v)=>a+v.value,0))}</b><small>Satış tüketimini elle girin. Dondurma takibi Malzemeler sekmesinde.</small>
       ${visible.map((r,i)=>`<p>${esc(r.name)} <strong>${r.qty/1000} ${esc(r.unit)}</strong></p>
       <small>${money(r.value)} · ${money(r.cost*1000)} / ${esc(r.unit)}</small>
       ${['Tüketim','Fire','Sayım'].map(k=>`<button data-move="${i}" data-kind="${k}">${k}</button>`).join(' ')}`).join('')||'Henüz alış yok'}
@@ -150,6 +151,7 @@ const purchases = (() => {
     if(!result.committed) throw Error('Bu fiş zaten kayıtlı.');
     reset();
     el('buy').hidden=true;
+    stockView.show(1);
   }
   function reset(){
     el('buy').reset();
@@ -252,5 +254,6 @@ const purchases = (() => {
     };
     reset();summary();
   }
-  return {open,listen,parse};
+  function move(i,kind){return run(()=>adjust(i,kind));}
+  return {open,listen,parse,move};
 })();
