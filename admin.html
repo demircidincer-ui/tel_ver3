@@ -391,7 +391,7 @@ body:has(#scr-staff.active){overflow:hidden}
 
     <div class="screen" id="scr-expenses" style="display:none">
       <!-- Günlük özet -->
-      <div class="stat-row" id="exp-summary" style="margin-bottom:16px"></div>
+      <div class="stat-row" id="exp-summary" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:16px"></div>
 
       <!-- Gider geçmişi -->
       <div class="tcard">
@@ -1366,13 +1366,16 @@ function renderExpenseSummary() {
   const todayExp = getExpenses()
     .filter(e => e.date === today)
     .reduce((s,e) => s + e.amount, 0);
-  const net = todayRev - todayExp;
+  const todayStock = (window._stockPayments || []).filter(e=>e.date===today)
+    .reduce((total,e)=>total+Math.round(e.amount*100),0)/100;
+  const net = todayRev - todayExp - todayStock;
   const netColor = net >= 0 ? 'var(--gr)' : 'var(--r)';
   const netSign  = net >= 0 ? '+' : '';
   document.getElementById('exp-summary').innerHTML = `
     <div class="scard"><div class="sval">${fmt(todayRev)}</div><div class="slbl">Bugünkü Gelir</div></div>
-    <div class="scard"><div class="sval" style="color:var(--r)">${fmt(todayExp)}</div><div class="slbl">Bugünkü Gider</div></div>
-    <div class="scard"><div class="sval" style="color:${netColor}">${netSign}${fmt(net)}</div><div class="slbl">Net Kasa (Bugün)</div></div>
+    <div class="scard"><div class="sval" style="color:var(--r)">${fmt(todayExp)}</div><div class="slbl">İşletme gideri</div></div>
+    <div class="scard"><div class="sval" style="color:var(--r)">${fmt(todayStock)}</div><div class="slbl">Stok alımı</div></div>
+    <div class="scard"><div class="sval" style="color:${netColor}">${netSign}${fmt(net)}</div><div class="slbl">Net (Bugün)</div></div>
   `;
 }
 
