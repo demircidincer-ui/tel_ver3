@@ -162,6 +162,13 @@ with sync_playwright() as pw:
     assert p.evaluate("""async()=>{const rows=await (await fetch('./recipe-drafts.json')).json();
       return new Set(rows.map(r=>r.id)).size===95 && rows.every(r=>_menu.some(m=>m.id===r.id&&m.name===r.name)&&r.rows.every(a=>a[1]>0))
     }""")
+    assert p.evaluate("""()=>recipes.stockRows(['Su','  SU ','Damacana suyu','ARITMA SUYU','Şişe Su','Beypazarı Maden Suyu','Limon suyu','Süt'].map(x=>[x,1,'ml'])).map(r=>r[0])""")==['Şişe Su','Beypazarı Maden Suyu','Limon suyu','Süt']
+    p.fill('#rc-search','Türk kahvesi')
+    p.locator('.rc-entry').first.click()
+    assert p.locator('#rc-lines small:visible').count()==1
+    p.click('#rc-back')
+    p.fill('#rc-search','Şişe Su')
+    assert 'stok dışı' not in p.inner_text('#rc-list')
     p.fill('#rc-search','Muzlu Süt')
     p.click('.rc-entry')
     p.locator('#rc-lines input[aria-label="Miktar"]').first.fill('210')
