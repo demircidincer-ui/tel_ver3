@@ -1153,6 +1153,8 @@ window.registerDevice = async function() {
   #ec-history #exp-filter-cat { grid-column:1/-1; }
   #ec-history .exp-row { margin:8px 0; }
 </style>
+<link rel="stylesheet" href="./stock.css">
+<script src="./stock.js"></script>
 </head>
 <body>
 
@@ -1322,6 +1324,7 @@ window.registerDevice = async function() {
         <span class="nav-label">Bekleyenler</span>
         <span id="pending-badge" style="display:none;position:absolute;top:4px;right:calc(50% - 28px);background:#FF3B30;color:white;border-radius:8px;font-size:9px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center"></span>
       </button>
+      <button class="nav-item" id="nav-stock" onclick="openStockPopup()"><span class="nav-icon">📦</span><span class="nav-label">Stok</span></button>
       <button class="nav-item" onclick="switchTab('expenses',this)">
         <span class="nav-icon">💸</span>
         <span class="nav-label">Giderler</span>
@@ -1556,25 +1559,23 @@ window.registerDevice = async function() {
     </div>
   </div>
 
-  <div class="modal-overlay" id="stock-overlay" onclick="closeStockOut(event)">
-    <div class="modal" style="max-height:85%;overflow-y:auto;padding-bottom:40px">
-      <div class="modal-handle"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <div class="modal-title" style="margin-bottom:0">Stok yönetimi</div>
-        <button style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted)" onclick="closeStockPopup()">✕</button>
-      </div>
-      <div style="margin-bottom:14px">
-        <div id="supply"></div>
-        <h3 style="margin:16px 0">Dondurma stoku</h3>
+  <section id="stock-overlay" aria-label="Stok yönetimi">
+    <div id="stock-scroll">
+      <div id="stock-heading"><button aria-label="Geri" onclick="stockView.back()">← <i>Aşina</i></button><b id="stock-person"></b></div>
+      <div id="stock-body"></div>
+      <div id="supply" hidden></div>
+      <div id="ice-section" hidden>
+        <h2>Dondurma stoku</h2>
         <div class="spk-row" onclick="openSpkOverlay()" style="cursor:pointer">
           <span class="spk-lbl">1 kg /</span>
           <span class="spk-val" id="spk-display"></span>
           <span class="spk-lbl">top ✎</span>
         </div>
       </div>
-      <div id="stock-popup-body"></div>
+      <div id="stock-popup-body" hidden></div>
     </div>
-  </div>
+    <nav id="stock-tabs" aria-label="Stok sekmeleri"></nav>
+  </section>
 
   <!-- KATEGORİ DETAY POPUP -->
   <div class="modal-overlay" id="cat-detail-overlay" onclick="closeCatDetailOut(event)">
@@ -2429,6 +2430,7 @@ async function confirmSpk() {
 
 function openStockPopup() {
   purchases.open();
+  stockView.show(0);
   renderStockPopup();
   document.getElementById('stock-overlay').classList.add('open');
 }
@@ -2440,6 +2442,7 @@ function closeStockOut(e) {
 }
 
 function renderStockPopup() {
+  stockView.refresh();
   const spkDisplay = document.getElementById('spk-display');
   if (spkDisplay) spkDisplay.textContent = getSpk();
 
