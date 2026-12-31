@@ -111,7 +111,13 @@ with sync_playwright() as pw:
     p.on('dialog',accept)
     p.evaluate('openStockPopup()')
     p.click('#toggleBuy')
-    p.fill('#vendor','Metro')
+    assert p.locator('#vendor').count()==0
+    assert p.locator('#method option').all_text_contents()==['Nakit','Kart']
+    for button,capture in [('#takeReceipt','environment'),('#pickReceipt',None)]:
+        with p.expect_file_chooser() as chooser:
+            p.click(button)
+        assert chooser.value.element.get_attribute('capture')==capture
+        chooser.value.set_files([])
     p.fill('#receiptNo','123')
     def line(n,name,qty,unit,cost):
         row=p.locator('#lines fieldset').nth(n)
@@ -122,15 +128,11 @@ with sync_playwright() as pw:
     line(0,'Süt','20','L','900')
     p.click('#more')
     line(1,'Soda','24','adet','480')
-    p.select_option('#method','Vadeli')
+    p.select_option('#method','Kart')
     p.click('#buy button.primary')
-    wait("document.querySelector('[data-pay]')")
-    assert not p.evaluate('_expenses.some(e=>e.purchase)')
-    p.click('#balances summary')
-    p.click('[data-pay]')
     wait('_expenses.filter(e=>e.purchase && e.amount===1380).length===1')
     p.click('#toggleBuy')
-    p.fill('#vendor','Metro')
+
     p.fill('#receiptNo','123')
     line(0,'Süt','1','L','45')
     p.click('#buy button.primary')
@@ -169,7 +171,7 @@ with sync_playwright() as pw:
     assert p.evaluate('_expenses.filter(e=>e.purchase).length===2')
     p.remove_listener('dialog',adjust)
     p.evaluate('closeStockPopup()')
-    print('Alış, borç, mükerrer kayıt, ödeme ve fiş tarama OK')
+    print('Kamera, galeri, alış, mükerrer kayıt, ödeme ve fiş tarama OK')
     p.evaluate("navigator.serviceWorker.ready.then(()=>true)")
     p.reload()
     wait("!!window.FB_DB && !!navigator.serviceWorker.controller")

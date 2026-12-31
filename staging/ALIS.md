@@ -1,10 +1,10 @@
 # Test ortamında malzeme alışı
 
-Stok ekranından tek işlemde bir veya daha fazla satır girin. Aynı tedarikçi, alış tarihi ve referans ikinci kez kaydedilemez. Referans yoksa benzersiz bir numara verin. Önceden giderlerden girilen fişler otomatik eşleştirilmez. Bu fişleri tekrar girmeyin.
+Stok ekranından tek işlemde bir veya daha fazla satır girin. Aynı alış tarihi ve referans ikinci kez kaydedilemez. Referans yoksa benzersiz bir numara verin. Önceden giderlerden girilen fişler otomatik eşleştirilmez. Bu fişleri tekrar girmeyin.
 
-Fotoğraf cihazda Tesseract.js ile işlenir. İlk tarama internet gerektirir. Ad ve satır toplamı öneridir. İndirim, çok satırlı açıklama, ürün kodu ve KDV nedeniyle hatalar olabilir. Adı, miktarı, birimi ve toplamı doğrulayın. Aynı ürünü hep aynı ad ve birimle kaydedin. Dondurma için eski ekranı kullanın.
+Fotoğraf çek veya Galeriden seç ile fişi açın. Fotoğraf cihazda Tesseract.js ile işlenir. İlk tarama internet gerektirir. Ad ve satır toplamı öneridir. İndirim, çok satırlı açıklama, ürün kodu ve KDV nedeniyle hatalar olabilir. Adı, miktarı, birimi ve toplamı doğrulayın. Aynı ürünü hep aynı ad ve birimle kaydedin. Dondurma için eski ekranı kullanın.
 
-Ödeme tarihi kayıt günüdür. Kart ve nakit ayrı etiketlenir, ikisi de mevcut gider toplamına girer. Vadeli ödeme tek seferde kapatılır. Stok değerinde hareketli ortalama kullanılır. Fire ve sayım ikinci gider oluşturmaz. Tüketimi elle girin.
+Ödeme tarihi kayıt günüdür. Kart ve nakit ayrı etiketlenir, ikisi de mevcut gider toplamına girer. Stok değerinde hareketli ortalama kullanılır. Fire ve sayım ikinci gider oluşturmaz. Tüketimi elle girin.
 
 ## Uyumluluk ve geri dönüş
 

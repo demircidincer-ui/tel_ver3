@@ -30,7 +30,7 @@ const purchases = (() => {
     function sync(){
       const paid=Object.entries(ledger).filter(([,d])=>d.paid).map(([id,d])=>({
         id,purchase:true,category:'Stok alımı',date:d.paid.date,time:d.paid.time,ts:d.paid.ts,
-        amount:d.cents/100,note:['Alış',d.vendor,d.no,d.paid.method,...d.rows.map(r=>r.name+' '+r.qty+' '+r.unit)].join(' · ')
+        amount:d.cents/100,note:['Alış',d.no,d.paid.method,...d.rows.map(r=>r.name+' '+r.qty+' '+r.unit)].join(' · ')
       }));
       window._expenses=expenses.concat(paid).sort((a,b)=>b.ts-a.ts);
       refresh();
@@ -82,10 +82,10 @@ const purchases = (() => {
     visible=Array.from(items.values());
     const history=Object.entries(ledger).sort((a,b)=>b[1].ts-a[1].ts).map(([id,d])=>{
       if(d.kind)return `<p>${esc(d.date+' · '+d.by+' · '+d.kind+' · '+d.rows[0].name)} · ${d.rows[0].qty} ${esc(d.rows[0].unit)} · ${money(d.cents)}</p>`;
-      return `<details><summary>${esc(d.vendor)} · ${money(d.cents)} · ${d.paid?esc(d.paid.method):'Borç'}</summary>
+      return `<details><summary>${esc(d.no)} · ${money(d.cents)} · ${esc(d.paid?.method||'—')}</summary>
         ${esc(d.date+' · '+d.no+' · '+d.by)}
         ${d.rows.map(r=>`<p>${esc(r.name)} · ${r.qty} ${esc(r.unit)} × ${money(r.cents/r.qty)} = ${money(r.cents)}</p>`).join('')}
-        ${d.paid?'':`<button data-pay="${esc(id)}">Nakit öde</button> <button data-card="${esc(id)}">Kartla öde</button>`}</details>`;
+        </details>`;
     });
     el('balances').innerHTML=ready?`<b>Malzeme stoku · ${money(visible.reduce((a,v)=>a+v.value,0))}</b><small>Satış tüketimini elle girin. Dondurma takibi aşağıda ayrı.</small>
       ${visible.map((r,i)=>`<p>${esc(r.name)} <strong>${r.qty/1000} ${esc(r.unit)}</strong></p>
@@ -137,13 +137,13 @@ const purchases = (() => {
     const cents=rows.reduce((s,r)=>s+r.cents,0);
     if((el('expected').required||el('expected').value)&&number(el('expected').value)!==cents)
       throw Error('Fiş toplamı satırlarla uyuşmuyor.');
-    const vendor=el('vendor').value.trim(), no=el('receiptNo').value.trim(), date=el('buyDate').value;
-    if(!vendor||!no||!date||date>todayStr()) throw Error('Tedarikçi, tarih ve fiş numarası gerekli.');
+    const no=el('receiptNo').value.trim(), date=el('buyDate').value;
+    if(!no||!date||date>todayStr()) throw Error('Tarih ve fiş numarası gerekli.');
     const method=el('method').value;
-    const doc={vendor,no,date,rows,cents,ts:Date.now(),by:staff.current().name};
-    if(method!=='Vadeli') doc.paid=stamp(method);
-    if(!confirm(`${vendor} · ${rows.length} kalem · ${money(cents)}\n${method==='Vadeli'?'Borç kaydedilecek':method+' · Bugünkü giderlere bir kez işlenecek'}\nOnaylıyor musunuz?`)) return;
-    const identity=JSON.stringify([normalize(vendor),date,normalize(no)]);
+    const doc={no,date,rows,cents,ts:Date.now(),by:staff.current().name};
+    doc.paid=stamp(method);
+    if(!confirm(`${no} · ${rows.length} kalem · ${money(cents)}\n${method+' · Bugünkü giderlere bir kez işlenecek'}\nOnaylıyor musunuz?`)) return;
+    const identity=JSON.stringify([date,normalize(no)]);
     const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identity));
     const id=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
     const result=await FB_TRANSACTION(FB_REF(FB_DB,'stockReceipts/'+id),old=>old?undefined:doc,{applyLocally:false});
@@ -187,7 +187,7 @@ const purchases = (() => {
       el('expected').value=total;
       el('notice').textContent='Taslak · Fişle karşılaştırın, miktar ve birimleri tamamlayın.';
     }catch{throw Error('Fiş okunamadı. Elle girebilir veya daha net fotoğraf deneyebilirsiniz.');}
-    finally{await worker?.terminate();el('photo').value='';}
+    finally{await worker?.terminate();}
   }
   let busy=false;
   async function run(action){
@@ -216,16 +216,21 @@ const purchases = (() => {
     #supply strong{float:right}
     </style><button class="primary" id="toggleBuy">＋ Stok girişi · Tekli / Toplu</button>
     <form id="buy" hidden>
-    <label>Fiş fotoğrafı · Deneme<input type="file" id="photo" accept="image/*"></label>
+    <div style="display:flex;gap:6px;margin:10px 0">
+      <button type="button" style="flex:1" id="takeReceipt">Fotoğraf çek</button>
+      <button type="button" style="flex:1" id="pickReceipt">Galeriden seç</button>
+    </div>
+    <input type="file" hidden id="camera" accept="image/*" capture="environment">
+    <input type="file" hidden id="photo" accept="image/*">
     <small id="notice" role="status"></small>
-    <label>Tedarikçi<input id="vendor" maxlength="40" required></label>
+
     <label>Fiş no veya benzersiz referans<input id="receiptNo" maxlength="30" required></label>
     <label>Alış tarihi<input type="date" id="buyDate" required></label>
     <datalist id="known"></datalist><div id="lines"></div>
     <button id="more" type="button">＋ Malzeme ekle</button>
     <output id="sum"></output>
     <label>Fiş toplamı ₺ · taramada zorunlu<input inputmode="decimal" id="expected"></label>
-    <label>Ödeme<select id="method"><option>Nakit</option><option>Kart</option><option>Vadeli</option></select></label>
+    <label>Ödeme<select id="method"><option>Nakit</option><option>Kart</option></select></label>
     <small>Ödenen alış giderlere otomatik yansır. Tekrar girmeyin.</small>
     <button class="primary">Kontrol et ve kaydet</button></form>
     <div id="balances"></div>`;
@@ -233,17 +238,17 @@ const purchases = (() => {
     el('buy').onsubmit=e=>{e.preventDefault();run(()=>save(e));};
     el('lines').oninput=preview;
     el('more').onclick=()=>add();
-    el('photo').onchange=e=>run(()=>scan(e.target.files[0]));
+    for(const [button,input] of [['takeReceipt','camera'],['pickReceipt','photo']]){
+      el(button).onclick=()=>el(input).click();
+      el(input).onchange=e=>{
+        const file=e.target.files[0];
+        e.target.value='';
+        if(file)run(()=>scan(file));
+      };
+    }
     el('balances').onclick=e=>{
-      const {pay,card,move,kind}=e.target.dataset;
+      const {move,kind}=e.target.dataset;
       if(move!==undefined)return run(()=>adjust(Number(move),kind));
-      if(!pay&&!card)return;
-      run(async()=>{
-        const id=pay||card, paid=stamp(pay?'Nakit':'Kart');
-        if(!confirm(money(ledger[id].cents)+' · '+paid.method+' olarak ödendi mi?'))return;
-        const res=await FB_TRANSACTION(FB_REF(FB_DB,'stockReceipts/'+id),d=>d&&!d.paid?{...d,paid}:undefined,{applyLocally:false});
-        if(!res.committed) throw Error('Ödeme kaydını kontrol edin.');
-      });
     };
     reset();summary();
   }
