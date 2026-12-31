@@ -529,6 +529,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn);
 </script>
 <script src="./table-bill.js?v=35"></script>
+<script src="./consumption.js"></script>
 <script src="./purchases.js"></script>
 <script src="./expense-catalog.js?v=35"></script>
 <script src="./payments.js?v=35"></script>
@@ -560,6 +561,7 @@ window.markAdminPresence=function() {
 }
 setInterval(markAdminPresence,30000);
 document.addEventListener('visibilitychange',markAdminPresence);
+consumption.listen(db,ref,onValue);
 onValue(ref(db, '.info/connected'), snap => {
   adminConnected=snap.val()===true;
   markAdminPresence();

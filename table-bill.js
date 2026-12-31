@@ -43,6 +43,7 @@ const tableBill = (() => {
         entry.gross !== (order.grossTotal ?? order.total) || entry.amount > entry.gross) return;
     if (!current(order,{id:entry.orderId,ts:entry.orderTs,total:entry.expectedTotal,billRevision:entry.revision})) return;
     const paid = {paymentMethod:entry.method,paidTime:entry.paidTime,paidTs:entry.paidTs,paymentOperationId:entry.operationId};
+    if(entry.usage?.length)paid.materialUsage=entry.usage;
     if (!entry.quantities) return {...order,...paid,status:'paid',total:entry.amount,grossTotal:entry.gross,
       discount:(cents(entry.gross)-cents(entry.amount))/100};
     const part = split(order,entry.quantities);

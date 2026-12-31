@@ -4,7 +4,7 @@ Stok ekranından tek işlemde bir veya daha fazla satır girin. Aynı alış tar
 
 Fotoğraf çek veya Galeriden seç ile fişi açın. Fotoğraf cihazda Tesseract.js ile işlenir. İlk tarama internet gerektirir. Ad ve satır toplamı öneridir. İndirim, çok satırlı açıklama, ürün kodu ve KDV nedeniyle hatalar olabilir. Adı, miktarı, birimi ve toplamı doğrulayın. Aynı ürünü hep aynı ad ve birimle kaydedin. Dondurma için eski ekranı kullanın.
 
-Ödeme tarihi kayıt günüdür. Kart ve nakit ayrı etiketlenir, ikisi de stok alımları toplamına girer. Günlük net tutar hesaplanırken stok ödemeleri ve işletme giderleri birer kez düşülür. Stok değerinde hareketli ortalama kullanılır. Fire ve sayım ikinci gider oluşturmaz. Tüketimi elle girin.
+Ödeme tarihi kayıt günüdür. Kart ve nakit ayrı etiketlenir, ikisi de stok alımları toplamına girer. Günlük net tutar hesaplanırken stok ödemeleri ve işletme giderleri birer kez düşülür. Stok değerinde hareketli ortalama kullanılır. Fire ve sayım ikinci gider oluşturmaz. Yalnızca otomatik düşmeyen tüketimi elle girin.
 
 ## Uyumluluk ve geri dönüş
 
@@ -12,4 +12,12 @@ Test yayını öncesi test veritabanını özel bir konuma JSON olarak dışa ak
 
 ## Reçete taslakları
 
-Stok → Malzemeler → Reçeteler alanında başlangıç tahminleri düzenlenir. Test veritabanında yalnızca düzenlenen ürünler recipeDrafts/v1 altında ürün kimliği ve sürüm numarasıyla saklanır. Kayıt öncesinde test projesi doğrulanır. Kontrol işareti stok düşümünü etkinleştirmez. Mevcut siparişler ve dondurma hesabı korunur. Test verisi yedeği bu dalı da kapsamalıdır. Önceki pakete dönülürse taslaklar silinmez ancak görünmez. Aynı ürün adının değişmesi durumunda kaydı yeniden eşleştirmeden üzerine yazmayın.
+Stok → Malzemeler → Reçeteler alanında başlangıç tahminleri düzenlenir. Test veritabanında yalnızca düzenlenen ürünler recipeDrafts/v1 altında ürün kimliği ve sürüm numarasıyla saklanır. Kayıt öncesinde test projesi doğrulanır. Kontrol işareti yeni ödeme kayıtlarında otomatik tüketimi etkinleştirir. Mevcut siparişler ve dondurma hesabı korunur. Test verisi yedeği bu dalı da kapsamalıdır. Önceki pakete dönülürse taslaklar silinmez ancak görünmez. Aynı ürün adının değişmesi durumunda kaydı yeniden eşleştirmeden üzerine yazmayın.
+
+## Satıştan tüketim
+
+Kasa ve yönetim panelinde ödenen satırların onaylı reçete miktarları sipariş veya parçalı ödeme belgesinde materialUsage alanına yazılır. Kontrol edilmemiş reçeteler, hazırlama suyu ve top satırları atlanır. Önceden kaydedilen ödemelerde bu alan yoksa eski stok değişmez. Çevrimdışı ödeme anında reçete yüklenmemişse ilk eşitlemedeki tarif kullanılır.
+
+Stok ekranı mevcut satış geçmişi ile alış ve sayım belgelerini kronolojik işler. Aynı ödeme kimliği yalnızca bir kez hesaba katılır. Önce aynı ad ve birim, gerekirse kg/g veya L/ml kullanılır. Yetersiz kalan miktar stok özetinde gösterilir. Sonraki alışa borç devretmez. Satış silinirse tüketimi hesap dışı kalır. Yeni sayımlar o andaki fiziksel miktarı sabitler. Maliyetlerde hareketli ortalama uygulanır.
+
+Test yedeğinde orders, recipeDrafts ve stockReceipts birlikte korunmalıdır. Geri almak için önceki staging paketine dönülebilir. O paket satış tüketimini göstermez. Sürümler arasında elle yeniden düşüm yapmayın. Canlıya geçiş öncesinde ayrıca mutabakat gerekir.

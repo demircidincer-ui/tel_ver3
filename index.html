@@ -27,6 +27,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
 
 <script src="./order-queue.js?v=35"></script>
 <script src="./table-bill.js?v=35"></script>
+<script src="./consumption.js"></script>
 <script src="./purchases.js"></script>
 <script src="./expense-catalog.js?v=35"></script>
 <script src="./order-merge.js?v=35"></script>
@@ -81,6 +82,7 @@ document.addEventListener('visibilitychange', () => {
   else stopHeartbeat();
 });
 
+consumption.listen(db,ref,onValue);
 onValue(ref(db, '.info/connected'), snap => {
   presenceConnected = snap.val() === true;
   window.mergeConnected = presenceConnected;
@@ -1798,6 +1800,7 @@ window._allOrdersForStats = null;
 let historyStarted = false;
 let statsSales = [];
 function refreshHistory() {
+  purchases.summary();
   if (!document.getElementById('screen-chart').classList.contains('active')) return;
   statsSales = buildSalesFromOrders(window._allOrdersForStats || window._orders || []);
   renderChart();
@@ -2431,6 +2434,7 @@ async function confirmSpk() {
 }
 
 function openStockPopup() {
+  ensureStatsData();
   purchases.open();
   stockView.show(0);
   renderStockPopup();

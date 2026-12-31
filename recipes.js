@@ -1,4 +1,3 @@
-// Taslaklar sipariş ve stok hareketlerine bağlanmaz.
 const recipes=(()=>{
   const el=id=>document.getElementById(id);
   const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -22,7 +21,7 @@ const recipes=(()=>{
     #rc-filters select{margin-top:6px;width:49%}
   </style>
   <section id="rc-index"><button style="float:right" id="rc-close">Kapat</button><h2>Reçeteler</h2>
-  <p>Bir porsiyon için tahmini miktarlar. Kontrol ettiğin tarifler de stoktan düşmez.</p>
+  <p>Bir porsiyon için tahmini miktarlar. Kontrol edilen reçeteler yeni ödemelerde stoktan düşer. Stoktaki malzeme adını kullanın.</p>
   <div id="rc-filters"><input type="search" id="rc-search" placeholder="Ürün veya malzeme ara">
   <select id="rc-cat" aria-label="Kategori"></select>
   <select id="rc-state" aria-label="Durum"><option value="">Tümü</option><option>Bekleyen</option><option>Kontrol edildi</option><option>Notlu</option></select></div>
@@ -31,18 +30,12 @@ const recipes=(()=>{
   <h2 id="rc-title"></h2><p id="rc-note"></p>
   <div id="rc-lines"></div><button type="button" id="rc-add">＋ Malzeme</button>
   <p>Hazırlama notu</p><textarea id="rc-memo" rows="2" maxlength="500"></textarea>
-  <p><label><input type="checkbox" id="rc-ok"> Miktarları kontrol ettim</label></p>
-  <small>Yalnızca test reçetesini kaydeder. Stok hareketi oluşturmaz.</small>
+  <p><label><input type="checkbox" id="rc-ok"> Kontrol ettim · Otomatik düş</label></p>
+  <small>İşaretli tarif yeni satışlarda uygulanır. Su ve top satırları hariçtir. Dondurmanın kendi takibi devam eder.</small>
   <button class="rc-primary">Kaydet</button></form><p role="status" id="rc-status"></p>`;
   document.body.append(dialog);
   // Hazırlama suyu tarifte kalır. Stok hesapları yalnız stockRows kullanmalı.
-  const waterNames=new Set(['su','damacana','damacana su','damacana suyu','aritma su','aritma suyu',
-    'hazirlama suyu','filtre su','filtrelenmiş su']);
-  function preparationWater(name){
-    const key=name.trim().toLocaleLowerCase('tr').replaceAll('ı','i').replace(/\s+/g,' ');
-    return waterNames.has(key);
-  }
-  const stockRows=rows=>rows.filter(([name])=>!preparationWater(name));
+  const {preparationWater,stockRows}=consumption;
   const waterLabel='Hazırlama suyu · Stok dışı';
   function draft(r){return saved[r.id]?.name===r.name?saved[r.id]:r;}
   function list(){
@@ -63,7 +56,7 @@ const recipes=(()=>{
   function line([name='',qty='',unit='g']){
     const row=document.createElement('div');
     row.className='rc-line';
-    row.innerHTML=`<input aria-label="Malzeme" maxlength="80" placeholder="Malzeme" required>
+    row.innerHTML=`<input list="known" aria-label="Malzeme" maxlength="80" placeholder="Malzeme" required>
     <input aria-label="Miktar" inputmode="decimal" required>
     <select aria-label="Birim">${['g','kg','ml','L','adet','top'].map(u=>`<option>${u}</option>`).join('')}</select>
     <button type="button" aria-label="Satırı sil">×</button>`;

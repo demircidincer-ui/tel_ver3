@@ -7,6 +7,7 @@ const stockView=(()=>{
   const tabs=['Özet','Malzemeler','Alışveriş','Analiz'];
   const paths=['M3 10 12 2l9 8v11h-6v-8H9v8H3Z','M2 7l10-5 10 5v11l-10 5-10-5ZM2 7l10 5 10-5M12 12v11','M1 3h3l3 14h12l3-10H5M9 21h.2M18 21h.2','M4 21V11M12 21V3M20 21V7','M12 3v18M3 12h18','M3 12h18','M8 5H4v17h16V5h-4M8 2h8v5H8Z'];
   const icon=i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
+  let missing=[];
   let page=0,items=[],records=[],ready=false,all=[],period=7,filter='',group='Tümü';
   const favorites=new Set(JSON.parse(localStorage.getItem('asina-stock-stars')||'[]'));
   const shopping=new Map();
@@ -23,7 +24,7 @@ const stockView=(()=>{
         used.set(key(r),(used.get(key(r))||0)-r.qty);
     }
     all=items.map((r,i)=>{
-      const qty=r.qty/1000, daily=(used.get(key(r))||0)/7;
+      const qty=r.qty/consumption.scale, daily=(used.get(key(r))||0)/7;
       const level=qty/Math.max(peak.get(key(r))||qty||1,daily*7);
       return {...r,i,qty,daily,level,days:daily?Math.ceil(qty/daily):null};
     });
@@ -50,6 +51,10 @@ const stockView=(()=>{
     return `<h1>Stok özeti</h1>
       <div class="stock-total"><b>Toplam stok değeri</b><strong>${ready?money(items.reduce((s,r)=>s+r.value,0)):'…'}</strong><small>Alış maliyeti kayıtlı ürünler</small></div>
       <div class="stock-actions">${['Stok girişi','Stok çıkışı','Sayım'].map((s,i)=>`<button data-page="${4+i}">${icon(i+4)}${s}</button>`).join('')}</div>
+      ${!ready?'<p>Stok ve satışlar yükleniyor…</p>':''}
+      ${missing.length?`<details><summary>Stoktan düşülemeyen ${missing.length} satır</summary>
+        <small>Adı, birimi veya satış anındaki miktarı kontrol edin.</small>
+        ${missing.slice(-30).reverse().map(r=>`<p>${esc(r.date)} · ${esc(r.order)} · ${esc(r.name)} ${r.qty} ${esc(r.unit)}</p>`).join('')}</details>`:''}
       <h2>Öncelikli ürünler</h2>${low.map(row).join('')||`<button class="hint" data-page="1">${all.length?'Kritik ürün yok':'Malzemeleri görüntüle'} ›</button>`}
       <h2><span style="color:#df920c">★</span> Favoriler</h2>
       ${all.filter(r=>r.star).map(row).join('')||'<button class="hint" data-page="1">Malzemelerden yıldızla ekle ›</button>'}
@@ -79,10 +84,10 @@ const stockView=(()=>{
     const max=Math.max(1,...amounts.map(([,v])=>Math.abs(v)));
     return `<h1>Stok analizi</h1><div class="stock-actions">${[7,30,365].map(n=>`<button data-days="${n}" aria-pressed="${period===n}">${n} gün</button>`).join('')}</div>
       ${amounts.map(([k,v])=>`<p>${k} <b style="float:right">${money(k==='Sayım'?v:Math.abs(v))}</b><meter max="${max}" value="${Math.abs(v)}"></meter></p>`).join('')}
-      <small>Tüketim ve fire maliyetleri manuel çıkışlardan hesaplanır. Dondurma satışları hariçtir.</small>`;
+      <small>Tüketim onaylı tariflerdeki satışları ve manuel çıkışları içerir. Dondurma satışları hariçtir.</small>`;
   }
   function picker(){
-    return `<h1>${page===5?'Stok çıkışı':'Sayım'}</h1>${items.map((r,i)=>`<div class="material">${art(r)}<span><b>${esc(r.name)}</b>${r.qty/1000} ${esc(r.unit)}</span>
+    return `<h1>${page===5?'Stok çıkışı':'Sayım'}</h1>${items.map((r,i)=>`<div class="material">${art(r)}<span><b>${esc(r.name)}</b>${r.qty/consumption.scale} ${esc(r.unit)}</span>
       ${(page===5?['Tüketim','Fire']:['Sayım']).map(k=>`<button data-adjust="${i}" data-kind="${k}">${k}</button>`).join('')}</div>`).join('')||'<p>Önce malzeme girişi yapın.</p>'}`;
   }
   function refresh(){
@@ -137,7 +142,7 @@ const stockView=(()=>{
       catch(err){if(err.name!=='AbortError')prompt('Listeyi kopyalayın',text);}
     }
   }
-  function update(rows,docs,ok){items=rows;records=docs;ready=ok;refresh();}
+  function update(rows,docs,ok,skipped){missing=skipped;items=rows;records=docs;ready=ok;refresh();}
   function back(){if(page>=4)show(page>=7?1:0);else closeStockPopup();}
   return {show,refresh,update,back};
 })();

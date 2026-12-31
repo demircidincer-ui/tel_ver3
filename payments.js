@@ -67,7 +67,12 @@
     try {
       const path = FB_REF(FB_DB, 'orders/' + entry.orderId.replace(/-/g, '_'));
       // Warm the transaction cache. Missing, paid or changed orders are never recreated.
-      await FB_GET(path);
+      const current=(await FB_GET(path)).val();
+      if(entry.usage===null && current?.status==='pending'){
+        const book=(await FB_GET(FB_REF(FB_DB,'recipeDrafts/v1'))).val()||{};
+        entry.usage=consumption.snapshot(current,entry.quantities,book);
+        localStorage.setItem(key(entry),JSON.stringify(entry));
+      }
       const result = await FB_TRANSACTION(path, order => order === null ? null : tableBill.settle(order,entry), {applyLocally:false});
       const order = result.snapshot.val();
       if (order?.paymentOperationId === entry.operationId || order?.portions?.[entry.operationId]) {
@@ -117,6 +122,7 @@
             (window.showToast || window.toast)?.('Geçersiz ödeme. Tutarı ve hesabı kontrol edin.');
             return;
           }
+          entry.usage=consumption.snapshot(order,quantities);
           localStorage.setItem(key(entry), JSON.stringify(entry));
         }
         flush();
