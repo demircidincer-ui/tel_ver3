@@ -57,7 +57,7 @@ const stockView=(()=>{
   }
   function list(){
     const groups=['Tümü','Malzeme','Dondurma'];
-    return `<h1>Malzemeler</h1><input id="find-stock" placeholder="Malzeme ara" value="${esc(filter)}">
+    return `<h1>Malzemeler</h1><button class="hint" onclick="recipes.open()">Reçeteler · İncele ve düzenle ›</button><input id="find-stock" placeholder="Malzeme ara" value="${esc(filter)}">
       <div class="stock-actions">${groups.map(g=>`<button aria-pressed="${group===g}" data-group="${g}">${g}</button>`).join('')}</div>
       <button class="hint" data-page="7">Dondurma çeşitleri · kg girişi ve top ayarı ›</button>
       <div id="stock-results">${results()}</div><button class="hint" data-page="4">＋ Stok girişi</button>
