@@ -27,6 +27,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
 
 <script src="./order-queue.js?v=35"></script>
 <script src="./table-bill.js?v=35"></script>
+<script src="./purchases.js"></script>
 <script src="./expense-catalog.js?v=35"></script>
 <script src="./order-merge.js?v=35"></script>
 <script src="./payments.js?v=35"></script>
@@ -165,12 +166,10 @@ onValue(ref(db, 'settings'), snap => {
 expenseCatalog.connect(db, ref, onValue);
 
 // Expenses
-onValue(ref(db, 'expenses'), snap => {
-  const val = snap.val();
-  window._expenses = val ? Object.values(val).sort((a,b) => (b.ts||0)-(a.ts||0)) : [];
+purchases.listen(db,ref,onValue,()=>{
   expenseCatalog.stats();
   renderExpenseHistory();
-}, err => console.error('expenses:', err));
+});
 
 // Tables (masa)
 onValue(ref(db, 'tables'), snap => {
@@ -1561,10 +1560,12 @@ window.registerDevice = async function() {
     <div class="modal" style="max-height:85%;overflow-y:auto;padding-bottom:40px">
       <div class="modal-handle"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <div class="modal-title" style="margin-bottom:0">🍦 Dondurma Stoku</div>
+        <div class="modal-title" style="margin-bottom:0">Stok yönetimi</div>
         <button style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted)" onclick="closeStockPopup()">✕</button>
       </div>
       <div style="margin-bottom:14px">
+        <div id="supply"></div>
+        <h3 style="margin:16px 0">Dondurma stoku</h3>
         <div class="spk-row" onclick="openSpkOverlay()" style="cursor:pointer">
           <span class="spk-lbl">1 kg /</span>
           <span class="spk-val" id="spk-display"></span>
@@ -2427,6 +2428,7 @@ async function confirmSpk() {
 }
 
 function openStockPopup() {
+  purchases.open();
   renderStockPopup();
   document.getElementById('stock-overlay').classList.add('open');
 }
@@ -3670,7 +3672,7 @@ function renderExpenseHistory() {
         ${e.note ? `<div class="exp-row-note">${expenseCatalog.escape(e.note)}</div>` : ''}
       </div>
       <span class="exp-row-amt">${fmt(e.amount)}</span>
-      <button class="exp-row-del" onclick="deleteExpense('${e.id}')">🗑</button>
+      ${e.purchase ? 'Stok' : `<button class="exp-row-del" onclick="deleteExpense('${e.id}')">🗑</button>`}
     </div>`).join('')
     + `<div class="exp-total-bar">
         <span class="exp-total-lbl">${list.length} gider toplam</span>

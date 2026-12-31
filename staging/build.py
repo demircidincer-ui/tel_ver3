@@ -17,7 +17,7 @@ url = 'https://' + host
 origin = 'http://127.0.0.1:4173' if local else f'https://{project}.web.app'
 net = 'http://127.0.0.1:9000 ws://127.0.0.1:9000' if local else (
     f'{url} wss://{host} wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com')
-policy = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com; "
+policy = ("default-src 'self'; worker-src 'self'; script-src 'wasm-unsafe-eval' 'self' 'unsafe-inline' https://cdn.sheetjs.com; "
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
           "img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' " + net)
 def write(path, data):
@@ -30,7 +30,7 @@ if not local:
         'database':{'rules':'database.rules.json'}})
     rule = f"auth != null && auth.uid === '{uid}'"
     write(out/'database.rules.json', {'rules':{'.read':rule,'.write':rule,'orders':{'.indexOn':['date']}}})
-for name in ['staff','order-queue','order-merge','live-orders','table-bill','payments','expense-catalog']:
+for name in ['purchases','staff','order-queue','order-merge','live-orders','table-bill','payments','expense-catalog']:
     shutil.copy(name+'.js',web)
 cdn='https://www.gstatic.com/firebasejs/10.7.1/'
 for name,sha in {
@@ -89,6 +89,14 @@ renderMenuCatChips(); renderMenuTable();""")
 for f in web.glob('*'):
     if f.suffix!='.png' and re.search(rb'asina-pos(?!-test)|AIza[\w-]{30}|BEGIN PRIVATE KEY',f.read_bytes(),re.I):
         sys.exit('Yasaklı bağlantı veya anahtar: '+f.name)
+import subprocess
+ocr=Path('staging/ocr')
+subprocess.run(['npm','ci','--ignore-scripts','--no-audit','--no-fund'],cwd=ocr,check=True)
 assets=sorted(f.name for f in web.iterdir())
+# Load only on demand, outside the offline startup cache.
+for item in ['tesseract.js/dist/tesseract.min.js','tesseract.js/dist/worker.min.js',
+             'tesseract.js-core/tesseract-core-lstm.wasm.js',
+             '@tesseract.js-data/tur/4.0.0_best_int/tur.traineddata.gz']:
+    shutil.copy(ocr/'node_modules'/item,web)
 version=hashlib.sha256(b''.join((web/f).read_bytes() for f in assets)).hexdigest()[:16]
 (web/'sw.js').write_text('const version="test-'+version+'", assets='+json.dumps(assets)+';\n'+Path('staging/sw.js').read_text())
