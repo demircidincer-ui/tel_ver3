@@ -183,6 +183,37 @@ with sync_playwright() as pw:
     p.click('#rc-close')
     assert before_recipe==p.request.get(root).json()['stockReceipts']
     print('95 reçete, düzeltme, tekrar açma ve stok yalıtımı OK')
+    p.evaluate("""async()=>{
+      const product=_menu.find(m=>m.name==='Muzlu Süt');
+      window.autoTest={id:'AUTO',ts:Date.now(),date:todayStr(),status:'pending',total:200,
+        items:[{itemId:product.id,name:product.name,qty:2,price:100}]};
+      await FB_SET(FB_REF(FB_DB,'orders/AUTO'),autoTest);
+    }""")
+    wait("_orders.some(o=>o.id==='AUTO')")
+    assert p.inner_text('#balances strong >> nth=0')=='21 L'
+    p.evaluate("manualPayments.record(autoTest,'kart',100,[1])")
+    wait("!manualPayments.has('AUTO') && document.querySelector('#balances strong').innerText==='20.79 L'")
+    p.click('#stock-tabs button:first-child')
+    p.click('#stock-body details summary')
+    assert 'Muz' in p.inner_text('#stock-body')
+    p.evaluate("""()=>{const o=_orders.find(x=>x.id==='AUTO');
+      manualPayments.record(o,'nakit',100);manualPayments.record(o,'nakit',100)}""")
+    wait("!manualPayments.has('AUTO') && document.querySelector('#balances strong').innerText==='20.58 L'")
+    assert p.evaluate("""()=>{
+      const book={1:{name:'Salep',checked:true,rows:[['Salep',6,'g'],['Su',10,'ml'],['Dondurma',1,'top']]}};
+      const line={itemId:1,name:'Salep',qty:2};
+      const usage=consumption.snapshot({items:[line]},null,book);
+      book[1].checked=false;
+      if(consumption.snapshot({items:[line]},null,book).length||usage.length!==1)return false;
+      const sale={id:'s',paymentOperationId:'once',paidTs:2,status:'paid',materialUsage:usage};
+      const result=consumption.calculate([{ts:1,rows:[{name:'Salep',unit:'kg',qty:1,cents:10000}]}],[sale,sale]);
+      const v=result.items.get('salep|kg');
+      return v.qty/consumption.scale===0.988 && v.value===9880;
+    }""")
+    p.evaluate("FB_REMOVE(FB_REF(FB_DB,'orders/AUTO'))")
+    wait("document.querySelector('#balances strong').innerText==='21 L'")
+    p.click('#stock-tabs button:nth-child(2)')
+    print('Reçete, parçalı ödeme, tekrar, kg/g, L/ml, eksik stok, su ve iptal OK')
     p.click('[data-star="0"]')
     p.click('#stock-tabs button:first-child')
     assert '21 L' in p.inner_text('#stock-body')

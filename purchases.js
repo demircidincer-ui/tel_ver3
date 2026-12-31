@@ -41,37 +41,28 @@ const purchases = (() => {
     onValue(ref(db,'stockReceipts'),snap=>{ledger=snap.val()||{};ready=true;sync();},
       ()=>{ready=false;summary();});
   }
-  // Stok binlik birimle, parasal değer kuruşla hesaplanır.
+  const scale=consumption.scale;
   function inventory(source){
-    const items=new Map();
-    for(const d of Object.values(source||{}).sort((a,b)=>a.ts-b.ts)){
-      for(const r of d.rows){
-        const v=items.get(key(r))||{name:r.name,unit:r.unit,qty:0,value:0,cost:0};
-        const delta=Math.round(r.qty*1000);
-        v.qty+=delta;
-        v.value+=r.cents;
-        if(v.qty>0)v.cost=v.value/v.qty;
-        items.set(key(r),v);
-      }
-    }
-    return items;
+    return consumption.calculate(source,window._allOrdersForStats);
   }
   let visible=[];
   async function adjust(i,kind){
+    if(!window._allOrdersForStats)throw Error('Satışlar yükleniyor.');
     const v=visible[i];
-    const raw=prompt(`${v.name} · ${v.qty/1000} ${v.unit}\n${kind==='Sayım'?'Sayılan toplam':'Çıkış miktarı'} (${v.unit})`);
+    const raw=prompt(`${v.name} · ${v.qty/scale} ${v.unit}\n${kind==='Sayım'?'Sayılan toplam':'Çıkış miktarı'} (${v.unit})`);
     if(raw===null)return;
-    const q=number(raw,3);
+    const q=number(raw,3)*1000;
     const change=kind==='Sayım'?q-v.qty:-q;
-    if(!change||v.qty+change<0||(['adet','koli','paket'].includes(v.unit)&&q%1000))
+    if(!change||v.qty+change<0||(['adet','koli','paket'].includes(v.unit)&&q%scale))
       throw Error('Miktar değişmedi, kesirli adet veya yetersiz stok.');
     const cents=Math.round(v.cost*change);
-    if(!confirm(`${kind} · ${v.name}\n${v.qty/1000} → ${(v.qty+change)/1000} ${v.unit} · ${money(cents)}`))return;
+    if(!confirm(`${kind} · ${v.name}\n${v.qty/scale} → ${(v.qty+change)/scale} ${v.unit} · ${money(cents)}`))return;
     const id=crypto.randomUUID();
     const movement={kind,ts:Date.now(),date:todayStr(),by:staff.current().name,cents,
-      rows:[{name:v.name,unit:v.unit,qty:change/1000,cents}]};
+      rows:[{name:v.name,unit:v.unit,qty:change/scale,cents}]};
+    if(kind==='Sayım')movement.counted=q/scale;
     const result=await FB_TRANSACTION(FB_REF(FB_DB,'stockReceipts'),current=>{
-      const now=inventory(current).get(key(v));
+      const now=inventory(current).items.get(key(v));
       if(!now||current[id]||now.qty!==v.qty||now.value!==v.value)return;
       return {...current,[id]:movement};
     },{applyLocally:false});
@@ -79,19 +70,19 @@ const purchases = (() => {
   }
   function summary(){
     if(!el('balances')) return;
-    const items=inventory(ledger);
+    const {items,docs,missing}=inventory(ledger);
     visible=Array.from(items.values());
-    stockView.update(visible,Object.values(ledger),ready);
-    const history=Object.entries(ledger).sort((a,b)=>b[1].ts-a[1].ts).map(([id,d])=>{
+    stockView.update(visible,docs,ready&&!!window._allOrdersForStats,missing);
+    const history=Object.entries(docs).sort((a,b)=>b[1].ts-a[1].ts).map(([id,d])=>{
       if(d.kind)return `<p>${esc(d.date+' · '+d.by+' · '+d.kind+' · '+d.rows[0].name)} · ${d.rows[0].qty} ${esc(d.rows[0].unit)} · ${money(d.cents)}</p>`;
       return `<details><summary>${esc(d.no)} · ${money(d.cents)} · ${esc(d.paid?.method||'—')}</summary>
         ${esc(d.date+' · '+d.no+' · '+d.by)}
         ${d.rows.map(r=>`<p>${esc(r.name)} · ${r.qty} ${esc(r.unit)} × ${money(r.cents/r.qty)} = ${money(r.cents)}</p>`).join('')}
         </details>`;
     });
-    el('balances').innerHTML=ready?`<b>Malzeme stoku · ${money(visible.reduce((a,v)=>a+v.value,0))}</b><small>Satış tüketimini elle girin. Dondurma takibi Malzemeler sekmesinde.</small>
-      ${visible.map((r,i)=>`<p>${esc(r.name)} <strong>${r.qty/1000} ${esc(r.unit)}</strong></p>
-      <small>${money(r.value)} · ${money(r.cost*1000)} / ${esc(r.unit)}</small>
+    el('balances').innerHTML=ready?`<b>Malzeme stoku · ${money(visible.reduce((a,v)=>a+v.value,0))}</b><small>Kontrol edilen reçeteler otomatik düşer. Aynı tüketimi tekrar girmeyin. Dondurma takibi Malzemeler sekmesinde.</small>
+      ${visible.map((r,i)=>`<p>${esc(r.name)} <strong>${r.qty/scale} ${esc(r.unit)}</strong></p>
+      <small>${money(r.value)} · ${money(r.cost*scale)} / ${esc(r.unit)}</small>
       ${['Tüketim','Fire','Sayım'].map(k=>`<button data-move="${i}" data-kind="${k}">${k}</button>`).join(' ')}`).join('')||'Henüz alış yok'}
       <h4>Hareket geçmişi</h4>${history.join('')}`:'Stok bağlantısı bekleniyor';
     updateNames();
@@ -262,5 +253,5 @@ const purchases = (() => {
     reset();summary();
   }
   function move(i,kind){return run(()=>adjust(i,kind));}
-  return {open,listen,parse,move};
+  return {open,listen,parse,move,summary};
 })();
