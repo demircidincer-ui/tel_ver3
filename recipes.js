@@ -15,7 +15,7 @@ const recipes=(()=>{
     #recipes p{margin:10px 0;line-height:1.4}
     #recipes .rc-line{display:grid;grid-template-columns:minmax(0,1fr) 66px 72px 36px;gap:4px;margin:8px 0}
     #recipes .rc-entry{display:block;width:100%;text-align:left;margin:7px 0;padding:12px}
-    #recipes small{display:block;color:#705630;margin:4px 0;line-height:1.4}
+    #recipes small[hidden]{display:none}\n    #recipes small{display:block;color:#705630;margin:4px 0;line-height:1.4}
     #recipes .rc-primary{background:#16432e;color:white;width:100%;margin-top:12px}
     #recipes [role=status]{color:#922c10}
     #recipes textarea,#rc-search{width:100%}
@@ -35,6 +35,15 @@ const recipes=(()=>{
   <small>Yalnızca test reçetesini kaydeder. Stok hareketi oluşturmaz.</small>
   <button class="rc-primary">Kaydet</button></form><p role="status" id="rc-status"></p>`;
   document.body.append(dialog);
+  // Hazırlama suyu tarifte kalır. Stok hesapları yalnız stockRows kullanmalı.
+  const waterNames=new Set(['su','damacana','damacana su','damacana suyu','aritma su','aritma suyu',
+    'hazirlama suyu','filtre su','filtrelenmiş su']);
+  function preparationWater(name){
+    const key=name.trim().toLocaleLowerCase('tr').replaceAll('ı','i').replace(/\s+/g,' ');
+    return waterNames.has(key);
+  }
+  const stockRows=rows=>rows.filter(([name])=>!preparationWater(name));
+  const waterLabel='Hazırlama suyu · Stok dışı';
   function draft(r){return saved[r.id]?.name===r.name?saved[r.id]:r;}
   function list(){
     const q=lower(el('rc-search').value.trim()),cat=el('rc-cat').value,state=el('rc-state').value;
@@ -48,7 +57,7 @@ const recipes=(()=>{
       const v=draft(r);
       return `<button class="rc-entry" data-id="${r.id}"><b>${escape(r.name)}</b>
         <small>${escape(r.cat)} · ${v.checked?'✓ Kontrol edildi':r.cat==='Dondurma'?'Mevcut takip':r.note?'Kontrol gerekli':'Tahmini'}</small>
-        ${v.rows.map(([name,n,u])=>escape(name)+' '+Number(n).toLocaleString('tr')+' '+escape(u)).join(' · ')}</button>`;
+        ${v.rows.map(([name,n,u])=>escape(name)+' '+Number(n).toLocaleString('tr')+' '+escape(u)+(preparationWater(name)?' (stok dışı)':'')).join(' · ')}</button>`;
     }).join('')||'Eşleşen ürün yok.';
   }
   function line([name='',qty='',unit='g']){
@@ -60,6 +69,13 @@ const recipes=(()=>{
     <button type="button" aria-label="Satırı sil">×</button>`;
     row.children[0].value=name;row.children[1].value=String(qty).replace('.',',');row.children[2].value=unit;
     row.lastElementChild.onclick=()=>{row.remove();el('rc-ok').checked=false;};
+    const hint=document.createElement('small');
+    hint.style.gridColumn='1 / -1';
+    hint.textContent=waterLabel;
+    const mark=()=>{hint.hidden=!preparationWater(row.children[0].value);};
+    row.children[0].oninput=mark;
+    mark();
+    row.append(hint);
     el('rc-lines').append(row);
   }
   function edit(r){
@@ -127,5 +143,5 @@ const recipes=(()=>{
       back();
     }catch{el('rc-status').textContent='Test reçeteleri yüklenemedi.';}
   }
-  return {open};
+  return {open,stockRows};
 })();
