@@ -21,7 +21,7 @@ const recipes=(()=>{
     #rc-filters select{margin-top:6px;width:49%}
   </style>
   <section id="rc-index"><button style="float:right" id="rc-close">Kapat</button><h2>Reçeteler</h2>
-  <p>Bir porsiyon için tahmini miktarlar. Kontrol edilen reçeteler yeni ödemelerde stoktan düşer. Stoktaki malzeme adını kullanın.</p>
+  <p>Bir porsiyon için tahmini miktarlar. Kontrol edilen reçeteler yeni ödemelerde stoktan düşer. Her malzemeyi kendi stok kartına bağlayabilirsiniz.</p>
   <div id="rc-filters"><input type="search" id="rc-search" placeholder="Ürün veya malzeme ara">
   <select id="rc-cat" aria-label="Kategori"></select>
   <select id="rc-state" aria-label="Durum"><option value="">Tümü</option><option>Bekleyen</option><option>Kontrol edildi</option><option>Notlu</option></select></div>
@@ -53,7 +53,7 @@ const recipes=(()=>{
         ${v.rows.map(([name,n,u])=>escape(name)+' '+Number(n).toLocaleString('tr')+' '+escape(u)+(preparationWater(name)?' (stok dışı)':'')).join(' · ')}</button>`;
     }).join('')||'Eşleşen ürün yok.';
   }
-  function line([name='',qty='',unit='g']){
+  function line([name='',qty='',unit='g',materialId]){
     const row=document.createElement('div');
     row.className='rc-line';
     row.innerHTML=`<input list="known" aria-label="Malzeme" maxlength="80" placeholder="Malzeme" required>
@@ -65,8 +65,40 @@ const recipes=(()=>{
     const hint=document.createElement('small');
     hint.style.gridColumn='1 / -1';
     hint.textContent=waterLabel;
-    const mark=()=>{hint.hidden=!preparationWater(row.children[0].value);};
-    row.children[0].oninput=mark;
+    const link=document.createElement('select');
+    link.style.gridColumn='1 / -1';
+    link.className='rc-card';
+    link.setAttribute('aria-label','Stok kartı');
+    link.add(new Option('Stok kartı seç · Adla eşleştir',''));
+    const cards=purchases.cards;
+    for(const c of [...cards.values()].sort((a,b)=>a.name.localeCompare(b.name,'tr'))){
+      if(!preparationWater(c.name)&&c.units.some(u=>['g','kg','ml','L','adet'].includes(u)))
+        link.add(new Option('Stok · '+c.name,c.materialId));
+    }
+    if(materialId&&!cards.has(materialId))link.add(new Option('Kayıtlı bağlantı · '+name,materialId));
+    row.append(link);
+    const mark=()=>{
+      const water=preparationWater(row.children[0].value);
+      hint.hidden=!water;
+      link.hidden=water||row.children[2].value==='top';
+    };
+    const initial=materialId||consumption.idFor(name);
+    if([...link.options].some(o=>o.value===initial))link.value=initial;
+    link.onchange=()=>{
+      const c=cards.get(link.value);
+      if(c){
+        if(!row.children[0].value.trim())row.children[0].value=c.name;
+        if(!c.units.some(u=>consumption.compatible(u,row.children[2].value)))
+          row.children[2].value=c.units.find(u=>['g','kg','ml','L','adet'].includes(u));
+      }
+      mark();
+    };
+    row.children[2].onchange=mark;
+    row.children[0].oninput=()=>{
+      const id=consumption.idFor(row.children[0].value);
+      link.value=cards.has(id)?id:'';
+      mark();
+    };
     mark();
     row.append(hint);
     el('rc-lines').append(row);
@@ -101,10 +133,16 @@ const recipes=(()=>{
     e.preventDefault();
     const rows=Array.from(el('rc-lines').children,row=>{
       const [name,qty,unit]=row.children;
-      return [name.value.trim(),Number(qty.value.trim().replace(',','.')),unit.value];
+      const values=[name.value.trim(),Number(qty.value.trim().replace(',','.')),unit.value];
+      const link=row.querySelector('.rc-card');
+      if(!link.hidden&&link.value)values.push(link.value);
+      return values;
     });
     if(!rows.length||rows.some(([name,n])=>!name||!(n>0&&n<=100000)||!Number.isSafeInteger(Math.round(n*1000))||n!==Math.round(n*1000)/1000)){
       el('rc-status').textContent='Malzeme adı ve pozitif miktar girin. En fazla üç ondalık basamak kullanın.';return;
+    }
+    if(rows.some(([, ,u,k])=>k&&purchases.cards.has(k)&&!purchases.cards.get(k).units.some(x=>consumption.compatible(x,u)))){
+      el('rc-status').textContent='Seçilen stok kartının birimini kontrol edin.';return;
     }
     const id=current.id;
     const data={name:current.name,rows,memo:el('rc-memo').value,checked:el('rc-ok').checked,revision:crypto.randomUUID()};

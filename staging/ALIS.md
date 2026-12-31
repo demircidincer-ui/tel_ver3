@@ -18,6 +18,12 @@ Stok → Malzemeler → Reçeteler alanında başlangıç tahminleri düzenlenir
 
 Kasa ve yönetim panelinde ödenen satırların onaylı reçete miktarları sipariş veya parçalı ödeme belgesinde materialUsage alanına yazılır. Kontrol edilmemiş reçeteler, hazırlama suyu ve top satırları atlanır. Önceden kaydedilen ödemelerde bu alan yoksa eski stok değişmez. Çevrimdışı ödeme anında reçete yüklenmemişse ilk eşitlemedeki tarif kullanılır.
 
-Stok ekranı mevcut satış geçmişi ile alış ve sayım belgelerini kronolojik işler. Aynı ödeme kimliği yalnızca bir kez hesaba katılır. Önce aynı ad ve birim, gerekirse kg/g veya L/ml kullanılır. Yetersiz kalan miktar stok özetinde gösterilir. Sonraki alışa borç devretmez. Satış silinirse tüketimi hesap dışı kalır. Yeni sayımlar o andaki fiziksel miktarı sabitler. Maliyetlerde hareketli ortalama uygulanır.
+Stok ekranı mevcut satış geçmişi ile alış ve sayım belgelerini kronolojik işler. Aynı ödeme kimliği yalnızca bir kez hesaba katılır. Önce aynı kart kimliği ve birim, gerekirse kg/g veya L/ml kullanılır. Yetersiz kalan miktar stok özetinde gösterilir. Sonraki alışa borç devretmez. Satış silinirse tüketimi hesap dışı kalır. Yeni sayımlar o andaki fiziksel miktarı sabitler. Maliyetlerde hareketli ortalama uygulanır.
 
 Test yedeğinde orders, recipeDrafts ve stockReceipts birlikte korunmalıdır. Geri almak için önceki staging paketine dönülebilir. O paket satış tüketimini göstermez. Sürümler arasında elle yeniden düşüm yapmayın. Canlıya geçiş öncesinde ayrıca mutabakat gerekir.
+
+## Stok kartı bağlantıları
+
+Stok girişinde fişteki adı koruyup ortak kartı seçin veya oluşturun. Son kaydedilen eşleştirme aynı ad için önerilir. Reçetede farklı yazılan malzemeyi kart listesinden seçip miktar ve birimi kontrol edin. Eski kayıtlarda kimlik normalleştirilmiş addan türetilir. Önceden ayrı açılan kartlar birleştirilmez.
+
+Güncelleme öncesinde orders, stockReceipts ve recipeDrafts dallarını birlikte yedekleyin. Eski paket farklı adlara kurulan bağlantıları okuyamaz. Geri dönüşte satışları durdurun, önceki staging paketinde kart adlarıyla reçeteleri ve bakiyeleri karşılaştırın. Yeni satışların üzerine yedek yüklemeyin.
