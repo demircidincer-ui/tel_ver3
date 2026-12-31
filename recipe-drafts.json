@@ -1,0 +1,1847 @@
+[
+  {
+    "id": 1,
+    "name": "Salep",
+    "cat": "Kış Menüsü",
+    "rows": [
+      [
+        "Süt",
+        220.0,
+        "ml"
+      ],
+      [
+        "Salep karışımı",
+        15.0,
+        "g"
+      ],
+      [
+        "Tarçın",
+        1.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 10,
+    "name": "Matcha Latte",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Matcha",
+        2.0,
+        "g"
+      ],
+      [
+        "Süt",
+        180.0,
+        "ml"
+      ],
+      [
+        "Su",
+        40.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 100,
+    "name": "İzabella Üzüm",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "İzabella Üzüm",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 101,
+    "name": "Mandalina",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Mandalina",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 102,
+    "name": "Ek likör",
+    "cat": "Kahve",
+    "rows": [
+      [
+        "Likör",
+        20.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 104,
+    "name": "Portakal suyu",
+    "cat": "Tazeler",
+    "rows": [
+      [
+        "Portakal",
+        550.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 105,
+    "name": "Cookie",
+    "cat": "Atıştırmalık",
+    "rows": [
+      [
+        "Cookie",
+        1.0,
+        "adet"
+      ]
+    ],
+    "note": "Hazır ürün varsayıldı."
+  },
+  {
+    "id": 106,
+    "name": "Sufle",
+    "cat": "Atıştırmalık",
+    "rows": [
+      [
+        "Sufle",
+        1.0,
+        "adet"
+      ]
+    ],
+    "note": "Hazır porsiyon varsayıldı."
+  },
+  {
+    "id": 107,
+    "name": "Sufle dondurmalı",
+    "cat": "Atıştırmalık",
+    "rows": [
+      [
+        "Sufle",
+        1.0,
+        "adet"
+      ],
+      [
+        "Dondurma",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Sufle hazır mı? Dondurma çeşidini belirtin. Top çeşidini kontrol edin. Ayrı satılan topu iki kez saymayın."
+  },
+  {
+    "id": 108,
+    "name": "Cin Tonik",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Cin",
+        50.0,
+        "ml"
+      ],
+      [
+        "Tonik",
+        150.0,
+        "ml"
+      ],
+      [
+        "Limon",
+        15.0,
+        "g"
+      ],
+      [
+        "Buz",
+        100.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 109,
+    "name": "Kaşarlı açma",
+    "cat": "Atıştırmalık",
+    "rows": [
+      [
+        "Kaşarlı açma",
+        1.0,
+        "adet"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 11,
+    "name": "Vanilyalı Matcha",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Matcha",
+        2.0,
+        "g"
+      ],
+      [
+        "Süt",
+        180.0,
+        "ml"
+      ],
+      [
+        "Su",
+        40.0,
+        "ml"
+      ],
+      [
+        "Vanilya şurubu",
+        15.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 110,
+    "name": "Kırmızı Şarap",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Kırmızı şarap",
+        150.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 12,
+    "name": "Akçaağaç Matcha Latte",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Matcha",
+        2.0,
+        "g"
+      ],
+      [
+        "Süt",
+        180.0,
+        "ml"
+      ],
+      [
+        "Su",
+        40.0,
+        "ml"
+      ],
+      [
+        "Akçaağaç şurubu",
+        15.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 14,
+    "name": "Muzlu Matcha",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Matcha",
+        2.0,
+        "g"
+      ],
+      [
+        "Süt",
+        180.0,
+        "ml"
+      ],
+      [
+        "Su",
+        40.0,
+        "ml"
+      ],
+      [
+        "Muz",
+        80.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 15,
+    "name": "Çilekli Matcha",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Matcha",
+        2.0,
+        "g"
+      ],
+      [
+        "Süt",
+        180.0,
+        "ml"
+      ],
+      [
+        "Su",
+        40.0,
+        "ml"
+      ],
+      [
+        "Çilek",
+        80.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 16,
+    "name": "Altın Süt",
+    "cat": "Sütlü Çaylar",
+    "rows": [
+      [
+        "Süt",
+        220.0,
+        "ml"
+      ],
+      [
+        "Zerdeçal",
+        2.0,
+        "g"
+      ],
+      [
+        "Zencefil",
+        1.0,
+        "g"
+      ],
+      [
+        "Tarçın",
+        1.0,
+        "g"
+      ],
+      [
+        "Bal",
+        10.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 17,
+    "name": "Masala Çayı",
+    "cat": "Sütlü Çaylar",
+    "rows": [
+      [
+        "Süt",
+        130.0,
+        "ml"
+      ],
+      [
+        "Su",
+        120.0,
+        "ml"
+      ],
+      [
+        "Siyah çay",
+        4.0,
+        "g"
+      ],
+      [
+        "Masala karışımı",
+        3.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 18,
+    "name": "Kaynar",
+    "cat": "Bitki Çayları",
+    "rows": [
+      [
+        "Kaynar baharat karışımı",
+        8.0,
+        "g"
+      ],
+      [
+        "Su",
+        250.0,
+        "ml"
+      ],
+      [
+        "Şeker",
+        10.0,
+        "g"
+      ],
+      [
+        "Ceviz",
+        8.0,
+        "g"
+      ]
+    ],
+    "note": "Karışım ve ceviz miktarını kontrol edin."
+  },
+  {
+    "id": 19,
+    "name": "Zencefilli Ayvalı Yeşil Çay",
+    "cat": "Bitki Çayları",
+    "rows": [
+      [
+        "Su",
+        250.0,
+        "ml"
+      ],
+      [
+        "Yeşil çay",
+        3.0,
+        "g"
+      ],
+      [
+        "Zencefil",
+        4.0,
+        "g"
+      ],
+      [
+        "Ayva",
+        20.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 2,
+    "name": "Boza",
+    "cat": "Kış Menüsü",
+    "rows": [
+      [
+        "Boza",
+        220.0,
+        "ml"
+      ],
+      [
+        "Tarçın",
+        1.0,
+        "g"
+      ],
+      [
+        "Leblebi",
+        10.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 20,
+    "name": "Yeşil Bahçe",
+    "cat": "Diğer",
+    "rows": [
+      [
+        "Salatalık",
+        60.0,
+        "g"
+      ],
+      [
+        "Yeşil elma",
+        100.0,
+        "g"
+      ],
+      [
+        "Nane",
+        3.0,
+        "g"
+      ],
+      [
+        "Limon suyu",
+        15.0,
+        "ml"
+      ],
+      [
+        "Soda",
+        150.0,
+        "ml"
+      ]
+    ],
+    "note": "İçerik tamamen tahmini. Kendi tarifinizle değiştirin."
+  },
+  {
+    "id": 21,
+    "name": "Elmalı Kış Çayı",
+    "cat": "Bitki Çayları",
+    "rows": [
+      [
+        "Su",
+        250.0,
+        "ml"
+      ],
+      [
+        "Kış çayı karışımı",
+        4.0,
+        "g"
+      ],
+      [
+        "Kuru elma",
+        5.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 22,
+    "name": "Adaçayı",
+    "cat": "Bitki Çayları",
+    "rows": [
+      [
+        "Su",
+        250.0,
+        "ml"
+      ],
+      [
+        "Adaçayı",
+        3.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 23,
+    "name": "Ihlamur",
+    "cat": "Bitki Çayları",
+    "rows": [
+      [
+        "Su",
+        250.0,
+        "ml"
+      ],
+      [
+        "Ihlamur",
+        3.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 24,
+    "name": "Sıcak Şarap",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Kırmızı şarap",
+        180.0,
+        "ml"
+      ],
+      [
+        "Portakal",
+        25.0,
+        "g"
+      ],
+      [
+        "Tarçın",
+        1.0,
+        "g"
+      ],
+      [
+        "Karanfil",
+        1.0,
+        "adet"
+      ],
+      [
+        "Şeker",
+        8.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 25,
+    "name": "Sakızlı Türk Kahvesi",
+    "cat": "Kahve",
+    "rows": [
+      [
+        "Türk kahvesi",
+        7.0,
+        "g"
+      ],
+      [
+        "Su",
+        70.0,
+        "ml"
+      ],
+      [
+        "Damla sakızı",
+        0.2,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 26,
+    "name": "Kakuleli Türk Kahvesi",
+    "cat": "Kahve",
+    "rows": [
+      [
+        "Türk kahvesi",
+        7.0,
+        "g"
+      ],
+      [
+        "Su",
+        70.0,
+        "ml"
+      ],
+      [
+        "Kakule",
+        0.3,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 28,
+    "name": "Beypazarı Maden Suyu",
+    "cat": "Klasikler",
+    "rows": [
+      [
+        "Beypazarı Maden Suyu",
+        1.0,
+        "adet"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 29,
+    "name": "Şişe Su",
+    "cat": "Klasikler",
+    "rows": [
+      [
+        "Şişe Su",
+        1.0,
+        "adet"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 3,
+    "name": "Altın Salep",
+    "cat": "Diğer",
+    "rows": [
+      [
+        "Süt",
+        220.0,
+        "ml"
+      ],
+      [
+        "Salep karışımı",
+        15.0,
+        "g"
+      ],
+      [
+        "Tarçın",
+        1.0,
+        "g"
+      ],
+      [
+        "Zerdeçal",
+        2.0,
+        "g"
+      ]
+    ],
+    "note": "Altın karışımın içeriği belirsiz."
+  },
+  {
+    "id": 30,
+    "name": "İlave Bal",
+    "cat": "Ekstralar",
+    "rows": [
+      [
+        "Bal",
+        15.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 31,
+    "name": "Akçaağaç Şurubu",
+    "cat": "Ekstralar",
+    "rows": [
+      [
+        "Akçaağaç şurubu",
+        15.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 32,
+    "name": "Yulaf Sütü",
+    "cat": "Ekstralar",
+    "rows": [
+      [
+        "Yulaf sütü",
+        180.0,
+        "ml"
+      ]
+    ],
+    "note": "Süt yerine kullanılıyorsa normal süt ayrıca düşülmemeli."
+  },
+  {
+    "id": 35,
+    "name": "Matcha Affogato",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Matcha",
+        2.0,
+        "g"
+      ],
+      [
+        "Su",
+        40.0,
+        "ml"
+      ],
+      [
+        "Dondurma",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top çeşidini kontrol edin. Ayrı satılan topu iki kez saymayın."
+  },
+  {
+    "id": 36,
+    "name": "Muzlu Süt",
+    "cat": "Tazeler",
+    "rows": [
+      [
+        "Süt",
+        200.0,
+        "ml"
+      ],
+      [
+        "Muz",
+        120.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 37,
+    "name": "Zencefil Fizz",
+    "cat": "Ev Yapımı",
+    "rows": [
+      [
+        "Zencefil şurubu",
+        30.0,
+        "ml"
+      ],
+      [
+        "Limon suyu",
+        20.0,
+        "ml"
+      ],
+      [
+        "Soda",
+        150.0,
+        "ml"
+      ],
+      [
+        "Buz",
+        100.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 38,
+    "name": "Şerbet",
+    "cat": "Ev Yapımı",
+    "rows": [
+      [
+        "Şerbet bazı",
+        50.0,
+        "ml"
+      ],
+      [
+        "Su",
+        180.0,
+        "ml"
+      ],
+      [
+        "Buz",
+        60.0,
+        "g"
+      ]
+    ],
+    "note": "Şerbet bazının sulandırma oranını doğrulayın."
+  },
+  {
+    "id": 39,
+    "name": "Kırmızı",
+    "cat": "Smoothie",
+    "rows": [
+      [
+        "Çilek",
+        80.0,
+        "g"
+      ],
+      [
+        "Frambuaz",
+        40.0,
+        "g"
+      ],
+      [
+        "Muz",
+        60.0,
+        "g"
+      ],
+      [
+        "Yoğurt",
+        100.0,
+        "g"
+      ]
+    ],
+    "note": "Karışım ve meyve oranları tahmini."
+  },
+  {
+    "id": 4,
+    "name": "Çiko",
+    "cat": "Kış Menüsü",
+    "rows": [
+      [
+        "Süt",
+        200.0,
+        "ml"
+      ],
+      [
+        "Bitter çikolata",
+        35.0,
+        "g"
+      ]
+    ],
+    "note": "Sıcak çikolata varsayıldı."
+  },
+  {
+    "id": 41,
+    "name": "Beyaz",
+    "cat": "Smoothie",
+    "rows": [
+      [
+        "Muz",
+        100.0,
+        "g"
+      ],
+      [
+        "Süt",
+        150.0,
+        "ml"
+      ],
+      [
+        "Hindistan cevizi",
+        10.0,
+        "g"
+      ],
+      [
+        "Yoğurt",
+        50.0,
+        "g"
+      ]
+    ],
+    "note": "Karışım ve meyve oranları tahmini."
+  },
+  {
+    "id": 42,
+    "name": "Yeşil",
+    "cat": "Smoothie",
+    "rows": [
+      [
+        "Yeşil elma",
+        100.0,
+        "g"
+      ],
+      [
+        "Ispanak",
+        25.0,
+        "g"
+      ],
+      [
+        "Muz",
+        60.0,
+        "g"
+      ],
+      [
+        "Su",
+        120.0,
+        "ml"
+      ]
+    ],
+    "note": "Karışım ve meyve oranları tahmini."
+  },
+  {
+    "id": 43,
+    "name": "Bowl",
+    "cat": "Smoothie",
+    "rows": [
+      [
+        "Muz",
+        120.0,
+        "g"
+      ],
+      [
+        "Çilek",
+        60.0,
+        "g"
+      ],
+      [
+        "Yoğurt",
+        120.0,
+        "g"
+      ],
+      [
+        "Granola",
+        35.0,
+        "g"
+      ],
+      [
+        "Bal",
+        10.0,
+        "g"
+      ]
+    ],
+    "note": "Karışım ve meyve oranları tahmini."
+  },
+  {
+    "id": 44,
+    "name": "Hibisküs Lavanta Fizz",
+    "cat": "Ev Yapımı",
+    "rows": [
+      [
+        "Hibisküs bazı",
+        60.0,
+        "ml"
+      ],
+      [
+        "Lavanta şurubu",
+        15.0,
+        "ml"
+      ],
+      [
+        "Soda",
+        150.0,
+        "ml"
+      ],
+      [
+        "Buz",
+        100.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 46,
+    "name": "Çilekli dondurma",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Çilekli dondurma",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 47,
+    "name": "Çiko dondurma",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Çiko dondurma",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 48,
+    "name": "Limon dondurma",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Limon dondurma",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 49,
+    "name": "Vanilyalı dondurma",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Vanilyalı dondurma",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 50,
+    "name": "İlave",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "İlave",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "İlave kaleminin bağımsız bir top olup olmadığını doğrulayın. Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 51,
+    "name": "Erik kilo",
+    "cat": "Diğer",
+    "rows": [
+      [
+        "Erik",
+        1000.0,
+        "g"
+      ]
+    ],
+    "note": "Meyve mi, kiloluk sorbe mi?"
+  },
+  {
+    "id": 52,
+    "name": "Erik yarım",
+    "cat": "Diğer",
+    "rows": [
+      [
+        "Erik",
+        500.0,
+        "g"
+      ]
+    ],
+    "note": "Yarım kilo varsayıldı. Meyve mi, sorbe mi?"
+  },
+  {
+    "id": 53,
+    "name": "Limon-Erik",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Limon-Erik",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 55,
+    "name": "Karamel",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Karamel",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 56,
+    "name": "Yaban Mersini",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Yaban Mersini",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 57,
+    "name": "Vegan",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Vegan",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 58,
+    "name": "Orman",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Orman",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 59,
+    "name": "Şeftali mango",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Şeftali mango",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 60,
+    "name": "Dut NoSugar",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Dut NoSugar",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 61,
+    "name": "Bal-Lavanta",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Bal-Lavanta",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 62,
+    "name": "Türk kahvesi",
+    "cat": "Kahve",
+    "rows": [
+      [
+        "Türk kahvesi",
+        7.0,
+        "g"
+      ],
+      [
+        "Su",
+        70.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 63,
+    "name": "Zeytinyağlı",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Zeytinyağlı",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 64,
+    "name": "Anjelik Erik",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Anjelik Erik",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 65,
+    "name": "Beyaz-Vişne",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Beyaz-Vişne",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 66,
+    "name": "Şeftali",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Şeftali",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 67,
+    "name": "Kavun",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Kavun",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 68,
+    "name": "Kayısı",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Kayısı",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 69,
+    "name": "Vişne",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Vişne",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 70,
+    "name": "Fındık fıstık",
+    "cat": "Ekstralar",
+    "rows": [
+      [
+        "Fındık",
+        8.0,
+        "g"
+      ],
+      [
+        "Antep fıstığı",
+        8.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 71,
+    "name": "Mojito",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Beyaz rom",
+        50.0,
+        "ml"
+      ],
+      [
+        "Lime",
+        40.0,
+        "g"
+      ],
+      [
+        "Nane",
+        5.0,
+        "g"
+      ],
+      [
+        "Şeker",
+        12.0,
+        "g"
+      ],
+      [
+        "Soda",
+        100.0,
+        "ml"
+      ],
+      [
+        "Buz",
+        120.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 72,
+    "name": "Alkolsüz Kokteyl",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Portakal suyu",
+        100.0,
+        "ml"
+      ],
+      [
+        "Limon suyu",
+        20.0,
+        "ml"
+      ],
+      [
+        "Meyve şurubu",
+        20.0,
+        "ml"
+      ],
+      [
+        "Soda",
+        80.0,
+        "ml"
+      ],
+      [
+        "Buz",
+        100.0,
+        "g"
+      ]
+    ],
+    "note": "İçerik tamamen tahmini."
+  },
+  {
+    "id": 73,
+    "name": "Reyhan Cin",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Cin",
+        50.0,
+        "ml"
+      ],
+      [
+        "Reyhan şurubu",
+        25.0,
+        "ml"
+      ],
+      [
+        "Limon suyu",
+        20.0,
+        "ml"
+      ],
+      [
+        "Soda",
+        100.0,
+        "ml"
+      ],
+      [
+        "Buz",
+        100.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 74,
+    "name": "Limoncello",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Limoncello",
+        50.0,
+        "ml"
+      ]
+    ],
+    "note": "Tek servis varsayıldı."
+  },
+  {
+    "id": 75,
+    "name": "Sütlü",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Sütlü",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 76,
+    "name": "Frambuaz süt",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Frambuaz süt",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 77,
+    "name": "Churchill",
+    "cat": "Ev Yapımı",
+    "rows": [
+      [
+        "Soda",
+        1.0,
+        "adet"
+      ],
+      [
+        "Limon suyu",
+        30.0,
+        "ml"
+      ],
+      [
+        "Tuz",
+        1.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 78,
+    "name": "Duble T kahve",
+    "cat": "Kahve",
+    "rows": [
+      [
+        "Türk kahvesi",
+        14.0,
+        "g"
+      ],
+      [
+        "Su",
+        140.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 79,
+    "name": "Sakızlı",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Sakızlı",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 80,
+    "name": "Erik Sorbe Viski Sour",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Viski",
+        50.0,
+        "ml"
+      ],
+      [
+        "Erik sorbe",
+        1.0,
+        "top"
+      ],
+      [
+        "Limon suyu",
+        20.0,
+        "ml"
+      ],
+      [
+        "Şeker şurubu",
+        10.0,
+        "ml"
+      ],
+      [
+        "Buz",
+        100.0,
+        "g"
+      ]
+    ],
+    "note": "Top çeşidini kontrol edin. Ayrı satılan topu iki kez saymayın."
+  },
+  {
+    "id": 82,
+    "name": "Campari sorbe",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Campari",
+        45.0,
+        "ml"
+      ],
+      [
+        "Sorbe",
+        1.0,
+        "top"
+      ],
+      [
+        "Soda",
+        100.0,
+        "ml"
+      ],
+      [
+        "Buz",
+        80.0,
+        "g"
+      ]
+    ],
+    "note": "Top çeşidini kontrol edin. Ayrı satılan topu iki kez saymayın."
+  },
+  {
+    "id": 83,
+    "name": "Şekersiz",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Şekersiz",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 84,
+    "name": "Sütlü Çiko",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Sütlü Çiko",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 85,
+    "name": "Yeşil Elma",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Yeşil Elma",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 86,
+    "name": "Muzlu",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Muzlu",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 87,
+    "name": "Ube Latte",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Ube bazı",
+        25.0,
+        "g"
+      ],
+      [
+        "Süt",
+        200.0,
+        "ml"
+      ]
+    ],
+    "note": "Ube bazının türünü doğrulayın."
+  },
+  {
+    "id": 88,
+    "name": "Salatalık Cin Sorbe",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Cin",
+        50.0,
+        "ml"
+      ],
+      [
+        "Salatalık",
+        40.0,
+        "g"
+      ],
+      [
+        "Sorbe",
+        1.0,
+        "top"
+      ],
+      [
+        "Limon suyu",
+        15.0,
+        "ml"
+      ],
+      [
+        "Buz",
+        80.0,
+        "g"
+      ]
+    ],
+    "note": "Top çeşidini kontrol edin. Ayrı satılan topu iki kez saymayın."
+  },
+  {
+    "id": 89,
+    "name": "Matcha",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Matcha",
+        2.0,
+        "g"
+      ],
+      [
+        "Su",
+        80.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 9,
+    "name": "Mavi Matcha",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Mavi matcha",
+        2.0,
+        "g"
+      ],
+      [
+        "Süt",
+        180.0,
+        "ml"
+      ],
+      [
+        "Su",
+        40.0,
+        "ml"
+      ]
+    ],
+    "note": "Mavi tozun türünü ve süt kullanımını doğrulayın."
+  },
+  {
+    "id": 90,
+    "name": "Armut",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "Armut",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 91,
+    "name": "İncirli",
+    "cat": "Ekstralar",
+    "rows": [
+      [
+        "İncir",
+        30.0,
+        "g"
+      ]
+    ],
+    "note": "İncir mi, sos mu?"
+  },
+  {
+    "id": 92,
+    "name": "İncirli",
+    "cat": "Dondurma",
+    "rows": [
+      [
+        "İncirli",
+        1.0,
+        "top"
+      ]
+    ],
+    "note": "Top, yarım top ve kilo satışlarını mevcut sistem hesaplar. Ek düşüm yok."
+  },
+  {
+    "id": 94,
+    "name": "Rooibos",
+    "cat": "Bitki Çayları",
+    "rows": [
+      [
+        "Su",
+        250.0,
+        "ml"
+      ],
+      [
+        "Rooibos",
+        3.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 96,
+    "name": "Salep matcha",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Süt",
+        220.0,
+        "ml"
+      ],
+      [
+        "Salep karışımı",
+        15.0,
+        "g"
+      ],
+      [
+        "Tarçın",
+        1.0,
+        "g"
+      ],
+      [
+        "Matcha",
+        2.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 97,
+    "name": "Beyaz çiko matcha",
+    "cat": "Matcha",
+    "rows": [
+      [
+        "Matcha",
+        2.0,
+        "g"
+      ],
+      [
+        "Süt",
+        180.0,
+        "ml"
+      ],
+      [
+        "Su",
+        40.0,
+        "ml"
+      ],
+      [
+        "Beyaz çikolata",
+        25.0,
+        "g"
+      ]
+    ],
+    "note": ""
+  },
+  {
+    "id": 98,
+    "name": "Irish çiko",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Süt",
+        200.0,
+        "ml"
+      ],
+      [
+        "Bitter çikolata",
+        35.0,
+        "g"
+      ],
+      [
+        "Irish cream",
+        30.0,
+        "ml"
+      ]
+    ],
+    "note": "Irish cream yerine aroma kullanılıyor olabilir."
+  },
+  {
+    "id": 99,
+    "name": "Viski Kaynar",
+    "cat": "Kokteyl",
+    "rows": [
+      [
+        "Viski",
+        45.0,
+        "ml"
+      ],
+      [
+        "Kaynar bazı",
+        180.0,
+        "ml"
+      ]
+    ],
+    "note": ""
+  }
+]
