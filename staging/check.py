@@ -104,6 +104,74 @@ with sync_playwright() as pw:
     }""")
     wait("_expenses.some(x=>x.amount===55) && getIceStockKg(1)===2")
     print('Gider ve stok okuma OK')
+    dialogs=[]
+    def accept(d):
+        dialogs.append(d.message)
+        d.accept()
+    p.on('dialog',accept)
+    p.evaluate('openStockPopup()')
+    p.click('#toggleBuy')
+    assert p.locator('#vendor').count()==0
+    assert p.locator('#method option').all_text_contents()==['Nakit','Kart']
+    for button,capture in [('#takeReceipt','environment'),('#pickReceipt',None)]:
+        with p.expect_file_chooser() as chooser:
+            p.click(button)
+        assert chooser.value.element.get_attribute('capture')==capture
+        chooser.value.set_files([])
+    p.fill('#receiptNo','123')
+    def line(n,name,qty,unit,cost):
+        row=p.locator('#lines fieldset').nth(n)
+        row.locator('input').nth(0).fill(name)
+        row.locator('input').nth(1).fill(qty)
+        row.locator('select').select_option(unit)
+        row.locator('input').nth(2).fill(cost)
+    line(0,'Süt','20','L','900')
+    p.click('#more')
+    line(1,'Soda','24','adet','480')
+    p.select_option('#method','Kart')
+    p.click('#buy button.primary')
+    wait('_expenses.filter(e=>e.purchase && e.amount===1380).length===1')
+    p.click('#toggleBuy')
+
+    p.fill('#receiptNo','123')
+    line(0,'Süt','1','L','45')
+    p.click('#buy button.primary')
+    wait("!document.querySelector('#supply').inert")
+    assert 'zaten' in dialogs[-1],dialogs
+    p.fill('#receiptNo','124')
+    p.click('#buy button.primary')
+    wait('_expenses.filter(e=>e.purchase).length===2')
+    assert '21 L' in p.inner_text('#balances')
+    p.click('#toggleBuy')
+    p.evaluate("""async()=>{
+      const c=document.createElement('canvas'),ctx=c.getContext('2d');
+      c.width=700;c.height=240;ctx.fillStyle='white';ctx.fillRect(0,0,700,240);
+      ctx.fillStyle='black';ctx.font='40px monospace';
+      ctx.fillText('SÜT       45,00',40,65);
+      ctx.fillText('SODA      20,00',40,125);
+      ctx.fillText('TOPLAM    65,00',40,185);
+      const blob=await new Promise(r=>c.toBlob(r));
+      const dt=new DataTransfer();dt.items.add(new File([blob],'fis.png',{type:'image/png'}));
+      const photo=document.querySelector('#photo');
+      photo.files=dt.files;photo.dispatchEvent(new Event('change'));
+    }""")
+    p.locator("#supply[inert]").wait_for(state="detached",timeout=30000)
+    assert p.input_value('#expected')=='65,00',dialogs
+    assert p.locator('#lines fieldset').count()==2
+    assert p.evaluate('_expenses.filter(e=>e.purchase).length===2')
+    p.remove_listener('dialog',accept)
+    def adjust(d):
+        if d.type=='prompt': d.accept('2')
+        else: d.accept()
+    p.on('dialog',adjust)
+    p.click('[data-move="0"][data-kind="Fire"]')
+    wait("document.querySelector('#balances').innerText.includes('19 L')")
+    p.click('[data-move="0"][data-kind="Sayım"]')
+    wait("document.querySelector('#balances strong').innerText==='2 L'")
+    assert p.evaluate('_expenses.filter(e=>e.purchase).length===2')
+    p.remove_listener('dialog',adjust)
+    p.evaluate('closeStockPopup()')
+    print('Kamera, galeri, alış, mükerrer kayıt, ödeme ve fiş tarama OK')
     p.evaluate("navigator.serviceWorker.ready.then(()=>true)")
     p.reload()
     wait("!!window.FB_DB && !!navigator.serviceWorker.controller")
