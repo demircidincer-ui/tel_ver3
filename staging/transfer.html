@@ -1,0 +1,18 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aşina TEST · Veri aktarımı</title>
+<style>
+body{max-width:460px;margin:7vh auto;padding:18px;color:#173d40;background:#f3f2ee;font:17px/1.5 system-ui}
+main,dialog{background:white;padding:22px;border:0;border-radius:20px;color:inherit}
+button,a,input{display:block;font:inherit;margin:15px 0;max-width:100%;box-sizing:border-box}
+button,a{background:#173d40;color:white;border:0;border-radius:12px;padding:14px;width:100%;text-align:center;text-decoration:none}
+button:disabled{opacity:.5}[hidden]{display:none}small{color:#795512}
+</style>
+<dialog open id="gate">Test hesabı doğrulanıyor…</dialog>
+<main hidden><small>AŞİNA TEST</small><h2>İşletme kopyası</h2>
+<p id="state" role="status">Dosyalar’dan indirdiğiniz kopyayı seçin.</p>
+<div id="choose"><label>Şifreli kopyayı seç<input type="file" accept=".json" id="file"></label><label id="unlock" hidden>Aktarım kodu<input type="password" id="code" autocomplete="off" autocapitalize="none"><button id="decode">Kopyayı doğrula</button></label></div>
+<p id="note">Diğer cihazlarda test uygulamasını kapatın. Bekleyen test siparişlerini önce eşitleyin. Mevcut test kayıtları aynı test veritabanında yedeklenir.</p>
+<button hidden id="apply">Test kopyasını yükle</button>
+<a href="./index.html" hidden>Test uygulamasını aç</a>
+<details hidden id="undo"><summary>Önceki test kayıtlarına dön</summary><button id="restore">Test yedeğini geri yükle</button></details></main>
+<script type="module" src="./transfer.js"></script></html>

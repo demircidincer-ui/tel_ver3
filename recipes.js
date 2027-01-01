@@ -2,7 +2,7 @@ const recipes=(()=>{
   const el=id=>document.getElementById(id);
   const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   const lower=s=>s.toLocaleLowerCase('tr');
-  let defaults,dbRef,saved,current,revision;
+  let templates,defaults,dbRef,saved,current,revision;
   const dialog=document.createElement('dialog');
   dialog.id='recipes';
   dialog.innerHTML=`<style>
@@ -144,6 +144,7 @@ const recipes=(()=>{
     el('rc-note').textContent=r.note||'Bir porsiyon · Tahmini miktarları doğrulayın.';
     el('rc-lines').replaceChildren();
     v.rows.forEach(line);
+    if(!v.rows.length)line([]);
     el('rc-memo').value=v.memo||'';
     el('rc-ok').checked=!!v.checked;
     el('rc-index').hidden=true;el('rc-form').hidden=false;
@@ -201,7 +202,11 @@ const recipes=(()=>{
     try{
       if(!['demo-asina-test','asina-pos-test'].includes(FB_DB.app.options.projectId))throw Error();
       dbRef='recipeDrafts/v1';
-      defaults??=await (await fetch('./recipe-drafts.json')).json();
+      templates??=await (await fetch('./recipe-drafts.json')).json();
+      defaults=window._menu?.length?window._menu.map(({id,name,cat})=>{
+        const match=templates.find(r=>r.id===id&&r.name===name);
+        return {...match,id,name,cat:cat||'Diğer',rows:match?.rows||[],note:match?.note||''};
+      }):templates;
       saved=(await FB_GET(FB_REF(FB_DB,dbRef))).val()||{};
       el('rc-cat').replaceChildren(new Option('Tüm kategoriler',''),...[...new Set(defaults.map(r=>r.cat))].sort((a,b)=>a.localeCompare(b,'tr')).map(c=>new Option(c,c)));
       el('rc-search').value=el('rc-state').value='';

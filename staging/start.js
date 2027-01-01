@@ -44,7 +44,7 @@ async function authenticate(auth) {
   };
 }
 
-export async function start() {
+export async function start(seed=true) {
   if (location.origin !== origin) stop();
   let config = {projectId:project, databaseURL};
   if (!local) {
@@ -63,7 +63,15 @@ export async function start() {
   forceWebSockets();
   const db = getDatabase(app);
   if (local) connectDatabaseEmulator(db,'127.0.0.1',9000);
-  if (navigator.onLine) await installCatalog(db);
+  if (seed&&navigator.onLine) await installCatalog(db);
+  if(seed){
+    const key='asinaComparison';
+    if(navigator.onLine){
+      const active=(await get(ref(db,'comparisonBackup/id'))).exists();
+      localStorage.setItem(key,active?'yes':'no');
+    }
+    window.comparisonMode=localStorage.getItem(key)==='yes';
+  }
   gate.close();
   return db;
 }
