@@ -43,6 +43,6 @@
 .picture.soda{background-position:-8px -520px}
 .picture.ice{background-position:-8px -582px}
 #stock-tabs{display:flex;border-top:1px solid #dac6ad;padding:6px 0 max(5px,env(safe-area-inset-bottom))}
-#stock-tabs button{flex:1;color:#28241c;font-size:14px;padding:4px 0}
+#stock-tabs button{flex:1;min-height:44px;color:#28241c;font-size:clamp(11px,3.3vw,14px);padding:4px 0}
 #stock-tabs button[aria-current=page]{color:#073f20;font-weight:bold;box-shadow:inset 0 -3px}
-@media(max-width:365px){#stock-heading button{font-size:21px}.material{gap:4px}#stock-tabs button{font-size:12px}}
+@media(max-width:365px){#stock-heading button{font-size:21px}.material{gap:4px}}

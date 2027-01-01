@@ -159,7 +159,11 @@ with sync_playwright() as pw:
     p.click('#buy button.primary')
     wait('_stockPayments.filter(e=>e.purchase).length===2')
     before_recipe=p.request.get(root).json()['stockReceipts']
-    p.click('button:has-text("Reçeteler ·")')
+    assert p.locator('#stock-tabs button').all_text_contents()==['Özet','Malzemeler','Reçeteler','Alışveriş','Analiz']
+    assert not p.locator('#stock-body').get_by_text('Reçeteler',exact=False).count()
+    assert p.evaluate("document.querySelector('#stock-tabs').scrollWidth<=innerWidth")
+    p.click('#stock-tabs [data-page="0"]')
+    p.click('#stock-tabs [data-recipes]')
     wait("document.querySelectorAll('.rc-entry').length===95")
     p.click('#rc-summary button[value="Eşleşmeyen"]')
     assert p.locator('.rc-entry').count()>0 and 'Kart veya birim eksik' in p.inner_text('#rc-list')
@@ -194,7 +198,8 @@ with sync_playwright() as pw:
     p.check('#rc-ok')
     p.click('#rc-form .rc-primary')
     p.click('#rc-close')
-    p.click('button:has-text("Reçeteler ·")')
+    p.click('#stock-tabs [data-page="1"]')
+    p.click('#stock-tabs [data-recipes]')
     p.locator('.rc-entry').first.wait_for()
     p.select_option('#rc-state','Kontrol edildi')
     wait("document.querySelectorAll('.rc-entry').length===1")

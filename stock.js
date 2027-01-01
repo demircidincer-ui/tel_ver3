@@ -4,8 +4,8 @@ const stockView=(()=>{
   const money=c=>(c/100).toLocaleString('tr-TR',{maximumFractionDigits:2})+' ₺';
   const norm=s=>s.trim().replace(/\s+/g,' ').toLocaleLowerCase('tr');
   const key=r=>r.ice?norm(r.name)+'|top':consumption.stockKey(r);
-  const tabs=['Özet','Malzemeler','Alışveriş','Analiz'];
-  const paths=['M3 10 12 2l9 8v11h-6v-8H9v8H3Z','M2 7l10-5 10 5v11l-10 5-10-5ZM2 7l10 5 10-5M12 12v11','M1 3h3l3 14h12l3-10H5M9 21h.2M18 21h.2','M4 21V11M12 21V3M20 21V7','M12 3v18M3 12h18','M3 12h18','M8 5H4v17h16V5h-4M8 2h8v5H8Z'];
+  const tabs=[[0,'Özet'],[1,'Malzemeler'],['recipes','Reçeteler'],[2,'Alışveriş'],[3,'Analiz']];
+  const paths=['M3 10 12 2l9 8v11h-6v-8H9v8H3Z','M2 7l10-5 10 5v11l-10 5-10-5ZM2 7l10 5 10-5M12 12v11','M1 3h3l3 14h12l3-10H5M9 21h.2M18 21h.2','M4 21V11M12 21V3M20 21V7','M12 3v18M3 12h18','M3 12h18','M8 5H4v17h16V5h-4M8 2h8v5H8Z','M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15'];
   const icon=i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
   let missing=[];
   let page=0,items=[],records=[],ready=false,all=[],period=7,filter='',group='Tümü';
@@ -67,7 +67,7 @@ const stockView=(()=>{
   }
   function list(){
     const groups=['Tümü','Malzeme','Dondurma'];
-    return `<h1>Malzemeler</h1><button class="hint" onclick="recipes.open()">Reçeteler · İncele ve düzenle ›</button><input id="find-stock" placeholder="Malzeme ara" value="${esc(filter)}">
+    return `<h1>Malzemeler</h1><input id="find-stock" placeholder="Malzeme ara" value="${esc(filter)}">
       <div class="stock-actions">${groups.map(g=>`<button aria-pressed="${group===g}" data-group="${g}">${g}</button>`).join('')}</div>
       <button class="hint" data-page="7">Dondurma çeşitleri · kg girişi ve top ayarı ›</button>
       <div id="stock-results">${results()}</div><button class="hint" data-page="4">＋ Stok girişi</button>
@@ -109,7 +109,9 @@ const stockView=(()=>{
     if(n===1){filter='';group='Tümü';}
     el('stock-person').textContent=staff.current()?.name||'';
     el('stock-scroll').scrollTop=0;
-    el('stock-tabs').innerHTML=tabs.map((t,i)=>`<button data-page="${i}" aria-current="${i===(n<4?n:n===7||n===8?1:0)?'page':'false'}">${icon(i)}${t}</button>`).join('');
+    el('stock-tabs').innerHTML=tabs.map(([i,t])=>i==='recipes'?
+      `<button type="button" data-recipes aria-haspopup="dialog">${icon(7)}${t}</button>`:
+      `<button data-page="${i}" aria-current="${i===(n<4?n:n===7||n===8?1:0)?'page':'false'}">${icon(i)}${t}</button>`).join('');
     el('ice-section').hidden=el('stock-popup-body').hidden=n!==7;
     el('supply').hidden=![4,8,3].includes(n);
     el('toggleBuy').hidden=true;
@@ -126,6 +128,7 @@ const stockView=(()=>{
     const b=e.target.closest('button');
     if(!b)return;
     const d=b.dataset;
+    if(d.recipes!==undefined)return recipes.open();
     if(d.page!==undefined)show(+d.page);
     if(d.group){group=d.group;refresh();}
     if(d.days){period=+d.days;refresh();}

@@ -12,7 +12,7 @@ Test yayını öncesi test veritabanını özel bir konuma JSON olarak dışa ak
 
 ## Reçete taslakları
 
-Stok → Malzemeler → Reçeteler alanında başlangıç tahminleri düzenlenir. Test veritabanında yalnızca düzenlenen ürünler recipeDrafts/v1 altında ürün kimliği ve sürüm numarasıyla saklanır. Kayıt öncesinde test projesi doğrulanır. Kontrol işareti yeni ödeme kayıtlarında otomatik tüketimi etkinleştirir. Mevcut siparişler ve dondurma hesabı korunur. Test verisi yedeği bu dalı da kapsamalıdır. Önceki pakete dönülürse taslaklar silinmez ancak görünmez. Aynı ürün adının değişmesi durumunda kaydı yeniden eşleştirmeden üzerine yazmayın.
+Stok → Reçeteler alanında başlangıç tahminleri düzenlenir. Test veritabanında yalnızca düzenlenen ürünler recipeDrafts/v1 altında ürün kimliği ve sürüm numarasıyla saklanır. Kayıt öncesinde test projesi doğrulanır. Kontrol işareti yeni ödeme kayıtlarında otomatik tüketimi etkinleştirir. Mevcut siparişler ve dondurma hesabı korunur. Test verisi yedeği bu dalı da kapsamalıdır. Önceki pakete dönülürse taslaklar silinmez ancak görünmez. Aynı ürün adının değişmesi durumunda kaydı yeniden eşleştirmeden üzerine yazmayın.
 
 ## Satıştan tüketim
 
@@ -30,6 +30,6 @@ Güncelleme öncesinde orders, stockReceipts ve recipeDrafts dallarını birlikt
 
 ## Reçete kontrolü ve kârlılık
 
-Stok → Malzemeler → Reçeteler ekranında renkli sayaçlara dokunarak ürünleri süzün. Aynı ürün hem bekleyen hem eşleşmeyen olabilir. Hazır sayılması için reçete onaylı, maliyet biliniyor ve tek porsiyona yetecek stok bulunuyor olmalıdır. Eşleşmeyen ürünlerde kartı ve birimi kontrol edin.
+Stok → Reçeteler ekranında renkli sayaçlara dokunarak ürünleri süzün. Aynı ürün hem bekleyen hem eşleşmeyen olabilir. Hazır sayılması için reçete onaylı, maliyet biliniyor ve tek porsiyona yetecek stok bulunuyor olmalıdır. Eşleşmeyen ürünlerde kartı ve birimi kontrol edin.
 
 Hesap, güncel menü fiyatını ve stok kartlarının hareketli ortalama maliyetini kullanır. Yetersiz miktar son bilinen birim maliyetiyle tahmin edilir. Hazırlama suyu hariçtir. Top maliyeti bilinmediğinde veya kart eksikse toplam gösterilmez. Brüt marj, porsiyon kârının menü fiyatına oranıdır. İndirim, işçilik ve genel giderler dahil değildir. Bu tahmin geçmiş satışları değiştirmez. Yeni kayıt alanı yoktur.
