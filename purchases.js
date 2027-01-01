@@ -37,6 +37,9 @@ const purchases = (() => {
       refresh();
       summary();
     }
+    onValue(ref(db,'stockMaterials'),snap=>{
+      definitions=snap.val()||{};catalogReady=true;summary();
+    },()=>{catalogReady=false;});
     onValue(ref(db,'expenses'),snap=>{expenses=Object.values(snap.val()||{});sync();},console.error);
     onValue(ref(db,'stockReceipts'),snap=>{ledger=snap.val()||{};ready=true;sync();},
       ()=>{ready=false;summary();});
@@ -91,17 +94,94 @@ const purchases = (() => {
   }
   function updateNames(){
     if(!el('known'))return;
-    const names=new Set([...(window.stockCatalogNames||[]),...visible.map(r=>r.name)]);
+    const names=new Set([...(window.stockCatalogNames||[]),...Array.from(cards.values(),c=>c.name)]);
     el('known').replaceChildren(...Array.from(names,name=>new Option(name,name)));
   }
-  window.addEventListener('stock-catalog-ready',updateNames);
+  window.addEventListener('stock-catalog-ready',summary);
   const cards=new Map(),aliases=new Map();
+  const defaults=[
+    ['Hammadde','Süt','L'],['Hammadde','Kahve','kg'],['Hammadde','Şurup','L'],
+    ['Meyve','Elma','kg'],['Meyve','Muz','kg'],['Alkol','Viski','L'],['Alkol','Şarap','L'],
+    ['Sarf Malzeme','Külah','adet'],['Sarf Malzeme','Karton bardak','adet']
+  ];
+  let definitions={},catalogReady=false;
+  const categories=()=>[...new Set([...cards.values()].map(c=>c.category))].sort((a,b)=>a.localeCompare(b,'tr'));
+  function mergeCatalog(){
+    function include(name,category,unit,defined=false){
+      const materialId=consumption.idFor(name);
+      const c=cards.get(materialId)||{materialId,name,units:[],suggested:unit};
+      if(category)c.category=category;
+      if(unit)c.suggested=unit;
+      if(defined&&!c.units.length)c.units.push(unit);
+      cards.set(materialId,c);
+    }
+    for(const [category,name,unit] of defaults)include(name,category,unit);
+    for(const {name,category} of window.stockCatalogEntries||[])include(name,category);
+    for(const {name,category,unit} of Object.values(definitions))include(name,category,unit,true);
+    for(const card of cards.values()){
+      card.category ||= 'Diğer';
+      if(!card.units.length&&card.suggested)card.units.push(card.suggested);
+    }
+  }
+  function editMaterial(id,afterSave){
+    if(!catalogReady)return alert('Malzeme listesi yüklenemedi. Bağlantıyı kontrol edin.');
+    const card=cards.get(id);
+    const modal=document.createElement('dialog');
+    modal.className='material-editor';
+    modal.innerHTML=`<form><h2>${card?'Malzemeyi düzenle':'Yeni malzeme'}</h2>
+      <label>Kategori<select aria-label="Kategori"></select></label>
+      <input hidden maxlength="45" placeholder="Yeni kategori adı" aria-label="Yeni kategori adı">
+      <label>Malzeme adı<input required maxlength="70" placeholder="Örn. Salep"></label>
+      <label>Birim<select aria-label="Birim"></select></label>
+      <p>Bu işlem stok miktarını ve giderleri değiştirmez.</p>
+      <div role="alert"></div><footer><button type="button">Vazgeç</button><button>Kaydet</button></footer></form>`;
+    document.body.append(modal);
+    const form=modal.querySelector('form');
+    const [category,custom,name,unit,cancel,save]=form.elements;
+    const error=form.querySelector('[role=alert]');
+    const groups=categories();
+    category.add(new Option('Kategori seç',''));
+    groups.forEach(g=>category.add(new Option(g,g)));
+    category.add(new Option('＋ Yeni kategori',''));
+    category.value=card?.category||'';
+    category.onchange=()=>{
+      custom.hidden=category.selectedIndex!==category.length-1;
+      if(!custom.hidden)custom.focus();
+    };
+    name.value=card?.name||'';name.readOnly=!!card;
+    units.forEach(u=>unit.add(new Option(u,u)));
+    unit.value=card?.units[0]||card?.suggested||'adet';
+    unit.disabled=visible.some(r=>r.materialId===id);
+    cancel.onclick=()=>modal.close();
+    modal.onclose=()=>modal.remove();
+    modal.oncancel=e=>{if(save.disabled)e.preventDefault();};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const label=name.value.trim(),group=(custom.hidden?category.value:custom.value.trim());
+      if(!label||!group){error.textContent='Kategori ve malzeme adı gerekli.';return;}
+      const key=consumption.idFor(label);
+      if(!card&&cards.has(key)){error.textContent='Bu malzeme zaten listede. Düzenle ile kategorisini değiştirebilirsiniz.';return;}
+      const data={name:label,category:groups.find(g=>normalize(g)===normalize(group))||group,unit:unit.value};
+      const before=definitions[key];
+      save.disabled=cancel.disabled=true;
+      try{
+        const result=await FB_TRANSACTION(FB_REF(FB_DB,'stockMaterials/'+key),old=>{
+          if(!old||before&&['name','category','unit'].every(k=>old[k]===before[k]))return data;
+        },{applyLocally:false});
+        if(!result.committed)throw Error();
+        modal.close();afterSave?.(key);
+      }catch{error.textContent='Kaydedilemedi. Bağlantıyı ve güncel listeyi kontrol edin.';}
+      finally{save.disabled=cancel.disabled=false;}
+    };
+    modal.showModal();
+  }
   function rebuildCards(){
     cards.clear();aliases.clear();
     for(const {name,unit,materialId} of visible){
       if(!cards.has(materialId))cards.set(materialId,{name,materialId,units:[]});
       cards.get(materialId).units.push(unit);
     }
+    mergeCatalog();
     // Eşleştirme yalnız başarıyla kaydedilen fişten gelir.
     for(const d of Object.values(ledger).sort((a,b)=>a.ts-b.ts)){
       if(!d.kind)for(const r of d.rows){
@@ -117,29 +197,59 @@ const purchases = (() => {
     custom.className='custom';custom.placeholder='Ortak kart adı · ör. Süt';
     custom.maxLength=70;custom.hidden=true;
     line.lastElementChild.before(target,custom);
-    line.refreshCards=()=>{
-      const previous=target.value;
-      const options=Array.from(cards.values()).sort((a,b)=>a.name.localeCompare(b.name,'tr'));
-      target.replaceChildren(new Option('Kart · Ürün adını kullan',''),
-        ...options.map(c=>new Option('Kart · '+c.name,c.materialId)),new Option('＋ Ortak kart oluştur','new'));
+    const category=document.createElement('select'),manual=document.createElement('button'),create=document.createElement('button');
+    category.className='purchase-category';category.setAttribute('aria-label','Malzeme kategorisi');
+    manual.type=create.type='button';
+    manual.className='manual-name';create.className='create-material';
+    create.textContent='＋ Yeni malzeme';
+    const actions=document.createElement('div');
+    actions.className='line-actions';actions.append(manual,create);
+    line.lastElementChild.before(category,actions);
+    const sorted=()=>[...cards.values()].sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+    function options(previous){
+      target.replaceChildren(new Option(source.hidden?'Malzeme seç':'Fişteki adı kullan',''),
+        ...sorted().filter(c=>!category.value||category.value===c.category).map(c=>new Option(c.name,c.materialId)));
+      if(!source.hidden)target.add(new Option('＋ Ortak kart oluştur','new'));
       target.value=previous;
+      if(target.selectedIndex<0)target.selectedIndex=0;
+    }
+    line.refreshCards=()=>{
+      const group=category.value,previous=target.value;
+      category.replaceChildren(new Option('Tüm kategoriler',''),...categories().map(g=>new Option(g,g)));
+      category.value=group&&cards.has(previous)?cards.get(previous).category:group;
+      if(category.selectedIndex<0)category.selectedIndex=0;
+      options(previous);
     };
-    line.refreshCards();
+    function choose(id){
+      const card=cards.get(id);
+      if(source.hidden)source.value=card?.name||'';
+      if(card)unit.value=card.units[0]||card.suggested||'adet';
+      custom.hidden=id!=='new';
+      preview();
+    }
+    function mode(typed){
+      source.hidden=!typed;source.required=typed;target.required=!typed;
+      manual.textContent=typed?'Listeden seç':'Elle yaz / marka';
+      line.refreshCards();
+      choose(target.value);
+    }
+    manual.onclick=()=>mode(source.hidden);
+    category.onchange=()=>{options('');choose('');};
+    target.onchange=()=>choose(target.value);
+    create.onclick=()=>editMaterial(null,id=>{
+      category.value=cards.get(id)?.category||'';
+      options(id);choose(id);
+    });
     function suggest(){
       const alias=aliases.get(normalize(source.value));
-      const card=cards.get(alias?.id||consumption.idFor(source.value));
-      target.value=card?.materialId||'';
-      custom.hidden=true;
-      if(card)unit.value=alias?.unit||card.units[0];
+      const id=alias?.id||consumption.idFor(source.value);
+      category.value='';
+      options(id);choose(target.value);
+      if(alias)unit.value=alias.unit;
     }
     source.addEventListener('input',suggest);
-    target.onchange=()=>{
-      custom.hidden=target.value!=='new';
-      const card=cards.get(target.value);
-      if(card&&!card.units.some(u=>consumption.compatible(u,unit.value)))unit.value=card.units[0];
-      preview();
-    };
-    suggest();
+    mode(!!source.value);
+    if(source.value)suggest();
   }
   function add(r={}){
     const line=document.createElement('fieldset');
@@ -168,7 +278,7 @@ const purchases = (() => {
     if(!label)throw Error('Yeni stok kartının adını girin.');
     const materialId=card?.materialId||consumption.idFor(label);
     const known=cards.get(materialId);
-    if(known&&!known.units.some(u=>consumption.compatible(u,unit.value)))
+    if(known?.units.length&&(definitions[materialId]||visible.some(r=>r.materialId===materialId))&&!known.units.some(u=>consumption.compatible(u,unit.value)))
       throw Error(label+' için uyumlu birim seçin ('+known.units.join(', ')+').');
     return {materialId,name:known?.name||label,sourceName,qty,unit:unit.value,cents};
   }
@@ -271,7 +381,12 @@ const purchases = (() => {
     #supply :is(input,select){width:100%;font-size:16px}
     #supply button.primary{background:#173d40;color:white;width:100%}
     #supply fieldset{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:5px;padding:9px 0;border:0;min-width:0}
-    #supply fieldset input:first-child{grid-column:1/3}
+    #supply fieldset .purchase-category{grid-column:1/3;grid-row:1}
+    #supply fieldset button[aria-label]{grid-row:1;grid-column:3}
+    #supply fieldset .target{grid-row:2}
+    #supply .line-actions{grid-column:1/-1;display:flex;gap:5px}
+    #supply .line-actions button{flex:1;font-size:13px;padding:5px;min-height:42px}
+    #supply fieldset input:first-child{grid-column:1/-1}
     #supply fieldset .target,#supply fieldset .custom,#supply fieldset small{grid-column:1/-1}
     #supply :is(label,p,details,h4,small,output){display:block;margin:9px 0;overflow-wrap:anywhere}
     #supply details{border-top:1px solid #ddd;padding:8px}
@@ -289,7 +404,7 @@ const purchases = (() => {
     <label>Fiş no veya benzersiz referans<input id="receiptNo" maxlength="30" required></label>
     <label>Alış tarihi<input type="date" id="buyDate" required></label>
     <datalist id="known"></datalist><div id="lines"></div>
-    <button id="more" type="button">＋ Malzeme ekle</button>
+    <button id="more" type="button">＋ Alış satırı ekle</button>
     <output id="sum"></output>
     <label>Fiş toplamı ₺ · taramada zorunlu<input inputmode="decimal" id="expected"></label>
     <label>Ödeme<select id="method"><option>Nakit</option><option>Kart</option></select></label>
@@ -315,5 +430,5 @@ const purchases = (() => {
     reset();summary();
   }
   function move(i,kind){return run(()=>adjust(i,kind));}
-  return {open,listen,parse,move,summary,cards,balances:()=>ready&&window._allOrdersForStats?new Map(visible.map(v=>[key(v),v])):null};
+  return {open,listen,parse,move,summary,cards,editMaterial,categories,balances:()=>ready&&window._allOrdersForStats?new Map(visible.map(v=>[key(v),v])):null};
 })();

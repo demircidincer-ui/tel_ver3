@@ -33,3 +33,11 @@ Güncelleme öncesinde orders, stockReceipts ve recipeDrafts dallarını birlikt
 Stok → Reçeteler ekranında renkli sayaçlara dokunarak ürünleri süzün. Aynı ürün hem bekleyen hem eşleşmeyen olabilir. Hazır sayılması için reçete onaylı, maliyet biliniyor ve tek porsiyona yetecek stok bulunuyor olmalıdır. Eşleşmeyen ürünlerde kartı ve birimi kontrol edin.
 
 Hesap, güncel menü fiyatını ve stok kartlarının hareketli ortalama maliyetini kullanır. Yetersiz miktar son bilinen birim maliyetiyle tahmin edilir. Hazırlama suyu hariçtir. Top maliyeti bilinmediğinde veya kart eksikse toplam gösterilmez. Brüt marj, porsiyon kârının menü fiyatına oranıdır. İndirim, işçilik ve genel giderler dahil değildir. Bu tahmin geçmiş satışları değiştirmez. Yeni kayıt alanı yoktur.
+
+## Malzeme listesi
+
+Stok → Malzemeler → Malzeme ekle ile kategori seçin veya yeni kategori yazın. Ad ve birim kaydı, tek başına alış veya gider oluşturmaz. Düzenle ile kategori değiştirilebilir. Hareketi olan malzemelerin birimi korunur. Önceki gider kataloğundan tanınan malzemeler ve eski stok kartları otomatik listelenir. Kategorisi belirlenemeyenleri Diğer altında bulabilirsiniz.
+
+Stok girişi sırasında kategoriden malzeme seçin. Eksik malzemeyi fişi kapatmadan ekleyebilirsiniz. Markalı fişler için Elle yaz / marka seçeneğini kullanın. İlk açılışta önerilen örnek malzemeler stok miktarı taşımaz.
+
+Yedeklere stockMaterials dalını da ekleyin. Bu dal, mevcut kart kimliğiyle ad, kategori ve birim saklar. Önceki pakete dönüldüğünde bağımsız tanımlar görünmez. Eski fiş ve hareketler korunur. Tanımları silmeyin veya eski fişleri yeniden girmeyin.
