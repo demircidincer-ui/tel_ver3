@@ -60,6 +60,7 @@ const expenseCatalog = (() => {
   }
   function splitCatalog(groups) {
     const materials = new Map();
+    const entries=[];
     const result = {};
     stockNames.clear();
     for(const [id,group] of active(groups)){
@@ -69,6 +70,7 @@ const expenseCatalog = (() => {
       for(const [pid,item] of active(group.products)){
         if(stock||isStock(item.name)){
           materials.set(stockKey(item.name),item.name);
+          entries.push({name:item.name,category:stock?group.name:null});
           delete products[pid];
         }
       }
@@ -81,6 +83,7 @@ const expenseCatalog = (() => {
         if(stockNames.has(stockKey(item.name)))delete group.products[pid];
       }
     }
+    window.stockCatalogEntries=entries;
     window.stockCatalogNames=[...new Set(['Süt','Kahve','Meyve','Külah','Şurup','Karton bardak',...materials.values()])];
     window.dispatchEvent(new Event('stock-catalog-ready'));
     return result;

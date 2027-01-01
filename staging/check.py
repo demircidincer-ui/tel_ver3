@@ -126,6 +126,21 @@ with sync_playwright() as pw:
     p.click('#nav-stock')
     assert p.locator("#stock-tabs [aria-current=page]").evaluate("b=>getComputedStyle(b).backgroundColor")== "rgb(23, 61, 64)"
     assert p.locator(".stock-total").evaluate("b=>getComputedStyle(b).backgroundImage.includes('linear-gradient')")
+    p.click('#stock-tabs [data-page="1"]')
+    p.get_by_text('Böğürtlen',exact=True).first.wait_for()
+    p.click('#new-material')
+    p.locator('.material-editor select').first.select_option(label='＋ Yeni kategori')
+    p.fill('.material-editor input[aria-label="Yeni kategori adı"]','Baharatlar')
+    p.fill('.material-editor input[placeholder="Örn. Salep"]','Kakule')
+    p.locator('.material-editor select').last.select_option('kg')
+    p.click('.material-editor footer button:last-child')
+    p.locator('#stock-results b:has-text("Kakule")').wait_for()
+    data=p.request.get(root).json()
+    assert len(data['stockMaterials'])==1 and not data.get('stockReceipts') and len(data['expenses'])==2
+    p.select_option('#material-group',label='Baharatlar')
+    assert 'Kakule' in p.inner_text('#stock-results') and 'Süt' not in p.inner_text('#stock-results')
+    p.click('#stock-tabs [data-page="0"]')
+    print('Stoksuz malzeme kaydı ve kategori filtresi OK')
     p.click('[data-page="4"]')
     assert p.locator('#known option[value="Böğürtlen"]').count()==1
     assert p.locator('#vendor').count()==0
@@ -136,13 +151,31 @@ with sync_playwright() as pw:
         assert chooser.value.element.get_attribute('capture')==capture
         chooser.value.set_files([])
     p.fill('#receiptNo','123')
+    p.select_option('#lines .purchase-category',label='Baharatlar')
+    p.select_option('#lines .target',label='Kakule')
+    assert p.locator('#lines select[aria-label="Birim"]').input_value()=='kg'
+    p.click('#lines .create-material')
+    p.locator('.material-editor select').first.select_option(label='Baharatlar')
+    p.fill('.material-editor input[placeholder="Örn. Salep"]','Zencefil')
+    p.locator('.material-editor select').last.select_option('g')
+    p.click('.material-editor footer button:last-child')
+    p.locator('.material-editor').wait_for(state='detached')
+    assert p.locator('#lines .target option:checked').inner_text()=='Zencefil'
+    assert p.input_value('#receiptNo')=='123'
+    assert not p.request.get(root).json().get('stockReceipts')
     def line(n,name,qty,unit,cost):
         row=p.locator('#lines fieldset').nth(n)
+        if row.locator('input').first.is_hidden():
+            row.locator('.manual-name').click()
         row.locator('input').nth(0).fill(name)
         row.locator('input').nth(1).fill(qty)
         row.locator('select[aria-label="Birim"]').select_option(unit)
         row.locator('input').nth(2).fill(cost)
-    line(0,'Süt','20','L','900')
+    p.select_option('#lines .purchase-category',label='Hammadde')
+    p.select_option('#lines .target',label='Süt')
+    assert p.locator('#lines select[aria-label="Birim"]').input_value()=='L'
+    p.fill('#lines input[aria-label="Miktar"]','20')
+    p.fill('#lines input[aria-label="Satır toplamı"]','900')
     p.click('#more')
     line(1,'Soda','24','adet','480')
     p.select_option('#method','Kart')
@@ -157,7 +190,7 @@ with sync_playwright() as pw:
     assert 'zaten' in dialogs[-1],dialogs
     p.fill('#receiptNo','124')
     line(0,'İçim Süt','1','L','45')
-    p.select_option('#lines .target',label='Kart · Süt')
+    p.select_option('#lines .target',label='Süt')
     p.click('#buy button.primary')
     wait('_stockPayments.filter(e=>e.purchase).length===2')
     before_recipe=p.request.get(root).json()['stockReceipts']
@@ -250,6 +283,7 @@ with sync_playwright() as pw:
     assert '21 L' in p.inner_text('#balances')
     p.click('[data-page="0"]')
     p.click('[data-page="4"]')
+    p.click('#lines .manual-name')
     p.locator('#lines input').first.fill('İÇİM SÜT')
     assert p.locator('#lines .target').input_value()==p.evaluate("consumption.idFor('Süt')")
     p.evaluate("""async()=>{

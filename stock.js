@@ -43,13 +43,13 @@ const stockView=(()=>{
       r.star=favorites.has(key(r));
     }
   }
-  function row(r){
+  function row(r,edit=''){
     const status=!r.qty?'Tükendi':r.days?'≈ '+r.days+' gün':r.low?'Azaldı':'';
     return `<div class="material">
       <button data-item="${r.i}">${art(r)}<span><b>${esc(r.name)}</b>${r.qty} ${esc(r.unit)}
       <meter min="0" max="1" value="${r.level}" class="${r.low?'low':''}"></meter></span>
       ${status?`<em class="${!r.qty?'out':r.low?'warn':''}">${status}</em>`:''} ›</button>
-      ${page===1?`<button aria-label="Favori" aria-pressed="${r.star}" data-star="${r.i}">${r.star?'★':'☆'}</button>`:''}</div>`;
+      ${page===1?edit:''}${page===1?`<button aria-label="Favori" aria-pressed="${r.star}" data-star="${r.i}">${r.star?'★':'☆'}</button>`:''}</div>`;
   }
   function overview(){
     const low=all.filter(r=>r.low).sort((a,b)=>a.level-b.level);
@@ -60,21 +60,52 @@ const stockView=(()=>{
       ${missing.length?`<details><summary>Stoktan düşülemeyen ${missing.length} satır</summary>
         <small>Adı, birimi veya satış anındaki miktarı kontrol edin.</small>
         ${missing.slice(-30).reverse().map(r=>`<p>${esc(r.date)} · ${esc(r.order)} · ${esc(r.name)} ${r.qty} ${esc(r.unit)}</p>`).join('')}</details>`:''}
-      <h2>Öncelikli ürünler</h2>${low.map(row).join('')||`<button class="hint" data-page="1">${all.length?'Kritik ürün yok':'Malzemeleri görüntüle'} ›</button>`}
+      <h2>Öncelikli ürünler</h2>${low.map(r=>row(r)).join('')||`<button class="hint" data-page="1">${all.length?'Kritik ürün yok':'Malzemeleri görüntüle'} ›</button>`}
       <h2><span style="color:#df920c">★</span> Favoriler</h2>
-      ${all.filter(r=>r.star).map(row).join('')||'<button class="hint" data-page="1">Malzemelerden yıldızla ekle ›</button>'}
+      ${all.filter(r=>r.star).map(r=>row(r)).join('')||'<button class="hint" data-page="1">Malzemelerden yıldızla ekle ›</button>'}
       ${all.some(r=>r.days)?'<small>Tahminler son 7 günün kayıtlı tüketimine dayanır.</small>':''}`;
   }
+  let category='';
   function list(){
     const groups=['Tümü','Malzeme','Dondurma'];
-    return `<h1>Malzemeler</h1><input id="find-stock" placeholder="Malzeme ara" value="${esc(filter)}">
+    return `<h1>Malzemeler</h1>
+      <button id="new-material" class="hint">＋ Malzeme ekle</button>
+      <input id="find-stock" placeholder="Malzeme ara" value="${esc(filter)}">
+      <select id="material-group" aria-label="Kategori"><option value="">Tüm kategoriler</option>
+        ${purchases.categories().map(g=>`<option ${category===g?'selected':''}>${esc(g)}</option>`).join('')}</select>
       <div class="stock-actions">${groups.map(g=>`<button aria-pressed="${group===g}" data-group="${g}">${g}</button>`).join('')}</div>
       <button class="hint" data-page="7">Dondurma çeşitleri · kg girişi ve top ayarı ›</button>
       <div id="stock-results">${results()}</div><button class="hint" data-page="4">＋ Stok girişi</button>
       <small>Azalma sınırı son alışların en büyüğünün %25’i veya 4 günlük tüketimdir. Dondurmada 1,25 kg kullanılır.</small>`;
   }
   function results(){
-    return all.filter(r=>(group==='Tümü'||!!r.ice===(group==='Dondurma'))&&norm(r.name).includes(norm(filter))).map(row).join('')||'<p>Kayıt bulunamadı.</p>';
+    const matches=name=>norm(name).includes(norm(filter));
+    const sections=[];
+    if(group!=='Dondurma'){
+      const balances=new Map();
+      for(const r of all)if(!r.ice){
+        if(!balances.has(r.materialId))balances.set(r.materialId,[]);
+        balances.get(r.materialId).push(r);
+      }
+      for(const g of purchases.categories()){
+        if(category&&category!==g)continue;
+        const cards=[...purchases.cards.values()].filter(c=>c.category===g&&matches(c.name))
+          .sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+        if(!cards.length)continue;
+        sections.push('<h2>'+esc(g)+'</h2>');
+        for(const c of cards){
+          const rows=balances.get(c.materialId);
+          const edit=`<button class="edit-material" data-edit-card="${esc(c.materialId)}">Düzenle</button>`;
+          if(rows)sections.push(...rows.map(r=>row(r,edit)));
+          else sections.push(`<div class="material"><span><b>${esc(c.name)}</b>Giriş yok ${c.units.length?'· '+esc(c.units[0]):''}</span>${edit}</div>`);
+        }
+      }
+    }
+    if(group!=='Malzeme'&&(!category||group==='Dondurma')){
+      const ice=all.filter(r=>r.ice&&matches(r.name));
+      if(ice.length)sections.push('<h2>Dondurma</h2>',...ice.map(r=>row(r)));
+    }
+    return sections.join('')||'<p>Kayıt bulunamadı.</p>';
   }
   function shop(){
     const rows=all.slice().sort((a,b)=>a.level-b.level);
@@ -106,7 +137,7 @@ const stockView=(()=>{
   }
   function show(n){
     page=n;
-    if(n===1){filter='';group='Tümü';}
+    if(n===1){category='';filter='';group='Tümü';}
     el('stock-person').textContent=staff.current()?.name||'';
     el('stock-scroll').scrollTop=0;
     el('stock-tabs').innerHTML=tabs.map(([i,t])=>i==='recipes'?
@@ -119,6 +150,9 @@ const stockView=(()=>{
     el('balances').hidden=n===4;
     el('stock-overlay').onclick=click;
     el('stock-overlay').oninput=e=>{
+      if(e.target.id==='material-group'){
+        category=e.target.value;group='Malzeme';refresh();return;
+      }
       if(e.target.id==='find-stock'){filter=e.target.value;el('stock-results').innerHTML=results();}
       if(e.target.dataset.shop!==undefined)shopping.set(key(all[e.target.dataset.shop]),Math.max(0,e.target.valueAsNumber||0));
     };
@@ -130,7 +164,8 @@ const stockView=(()=>{
     const d=b.dataset;
     if(d.recipes!==undefined)return recipes.open();
     if(d.page!==undefined)show(+d.page);
-    if(d.group){group=d.group;refresh();}
+    if(b.id==='new-material'||d.editCard)return purchases.editMaterial(d.editCard,()=>show(1));
+    if(d.group){category='';group=d.group;refresh();}
     if(d.days){period=+d.days;refresh();}
     if(d.star!==undefined){
       const k=key(all[d.star]);

@@ -46,3 +46,11 @@
 #stock-tabs button{flex:1;min-height:44px;color:#536769;font:600 clamp(10px,3.1vw,14px) Arial,sans-serif;padding:4px 0}
 #stock-tabs button[aria-current=page]{background:#173d40;color:white;border-radius:12px}
 @media(max-width:365px){#stock-heading button{font-size:21px}.material{gap:4px}}
+#stock-body #new-material,.material-editor footer button:last-child{background:#173d40;color:white}
+#material-group,.material-editor :is(input,select,button){width:100%;min-width:0;border:1px solid #d5deda;background:white;color:#173d40;font:16px system-ui;border-radius:12px;padding:10px;min-height:44px}
+.material-editor{margin:auto;padding:20px;width:min(92%,420px);border:none;border-radius:18px;color:#173d40;background:#f3f2ee}
+.material-editor::backdrop{background:#102c30aa}
+.material-editor label,.material-editor p{display:block;margin:12px 0;font:14px system-ui}
+.material-editor footer{display:flex;gap:8px;margin-top:12px}
+.material-editor [role=alert]{color:#a63518}
+#stock-body .edit-material{font-size:13px;min-height:44px;color:#206b67}
