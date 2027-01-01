@@ -1,39 +1,39 @@
 .bottom-nav .nav-label {font-size:clamp(10px,3vw,14px);white-space:nowrap}
-#stock-overlay{position:fixed;inset:0;background:#fcf6ec;color:#0a3923;z-index:245;display:none;font:16px/1.3 system-ui,sans-serif}
+#stock-overlay{position:fixed;inset:0;background:#f3f2ee;color:#173d40;z-index:245;display:none;font:15px/1.25 Arial,sans-serif}
 #stock-overlay.open{display:flex;flex-direction:column}
 #stock-overlay [hidden]{display:none!important}
-#stock-scroll{width:100%;max-width:650px;margin:auto;flex:1;overflow:auto;overscroll-behavior:contain;padding:max(21px,env(safe-area-inset-top)) 12px 20px}
+#stock-scroll{width:100%;max-width:650px;margin:auto;flex:1;overflow:auto;overscroll-behavior:contain;padding:max(16px,env(safe-area-inset-top)) 16px 20px}
 #stock-heading{display:flex;align-items:center;position:relative;margin-bottom:6px}
 #stock-heading button,#stock-body button,#stock-tabs button{background:none;border:none;color:inherit;font:inherit;cursor:pointer}
-#stock-heading button{font:28px Georgia,serif;min-height:42px}
+#stock-heading button{font:bold 24px Georgia,serif;min-height:42px}
 #stock-heading i{border-bottom:2px solid #d39c56;border-radius:32%}
 #stock-person{position:absolute;left:50%;transform:translateX(-50%);max-width:39%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stock-scroll h1{font:700 32px/1.2 Georgia,serif;margin:6px 0 10px}
-#stock-scroll h2{font:bold 21px system-ui;margin:12px 0 0;border-bottom:1px solid #deceba;padding-bottom:6px}
+#stock-scroll h1{font:700 28px/1.2 Georgia,serif;margin:6px 0 12px}
+#stock-scroll h2{font:bold 20px Georgia,serif;margin:16px 0 4px}
 #stock-body p,#stock-body small{display:block;margin:12px 0}
-.stock-total{position:relative;isolation:isolate;background:#073b22;color:#fff8e9;overflow:hidden;border-radius:13px;padding:12px 14px}
-.stock-total:before{position:absolute;content:'';right:0;top:0;width:43%;height:100%;background:url(stock-art.png) 96% 14.1%/auto 817% no-repeat;mask-image:linear-gradient(90deg,transparent,#000 30%);z-index:-1}
-.stock-total strong{display:block;font:bold clamp(26px,8vw,40px) Georgia;margin:4px 0}
+.stock-total{position:relative;isolation:isolate;background:linear-gradient(120deg,#173d40,#246265);color:white;overflow:hidden;border-radius:16px;padding:15px 17px}
+.stock-total:before{position:absolute;content:'';right:0;top:0;width:43%;height:100%;background:url(stock-art.png) 96% 14.1%/auto 817% no-repeat;mask-image:linear-gradient(90deg,transparent,#000 30%);mix-blend-mode:luminosity;opacity:.7;z-index:-1}
+.stock-total strong{display:block;font:bold clamp(26px,8.2vw,32px) Arial,sans-serif;margin:4px 0}
 #stock-body .stock-total small{margin:0;font-size:11px}
 .stock-actions{display:flex;gap:6px;margin:12px 0}
-#stock-body .stock-actions button,#stock-body .hint,#stock-body [data-adjust],#stock-body input{border:1px solid #d2bfa6;border-radius:10px;padding:10px 2px;font-size:14px;font-weight:650;flex:1;min-height:44px}
+#stock-body .stock-actions button,#stock-body .hint,#stock-body [data-adjust],#stock-body input{border:1px solid #e0e6e4;background:white;box-shadow:0 2px 4px #173d4007;border-radius:13px;padding:10px 2px;font-size:14px;font-weight:650;flex:1;min-height:44px}
 #stock-body .hint,#stock-body input{width:100%;margin:6px 0;padding:10px}
-#stock-body input{font:16px system-ui;background:#fffcf6}
-#stock-body .stock-actions button[aria-pressed=true],#stock-body button:active{background:#103e29;color:white}
+#stock-body input{font:16px system-ui;background:white}
+#stock-body .stock-actions button[aria-pressed=true],#stock-body button:active{background:#173d40;color:white}
 #stock-overlay svg{width:25px;height:25px;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none;display:block;margin:0 auto 4px}
 .material,.material button[data-item]{display:flex;align-items:center;gap:9px;text-align:left;min-height:67px;min-width:0}
-.material{border-bottom:1px solid #ddcdb9;color:#191914;padding:3px 0}
+.material{border:1px solid #e0e6e4;background:white;border-radius:13px;color:#173d40;box-shadow:0 2px 4px #173d4007;margin:6px 0;padding:0 7px;overflow-wrap:anywhere}
 .material button[data-item],.material span:not(.picture){flex:1;overflow-wrap:anywhere}
 .material b{display:block;font-weight:680}
-.material em{background:#e5eed8;border-radius:6px;padding:5px;font:bold 13px system-ui}
-.material .warn{background:#ffce8c;color:#853000}
-.material .out{background:#ca3722;color:white}
+.material em{background:#e0f1ec;color:#176450;border-radius:9px;padding:5px;font:bold 13px system-ui}
+.material .warn{background:#fff0da;color:#9b4e09}
+.material .out{background:#ffebe8;color:#a72e1d}
 #stock-body .material button[data-star]{color:#cc8106;font-size:25px;min-width:40px;min-height:48px}
 #stock-body .material input{width:74px}
 #stock-body [data-adjust]{flex:none;padding:6px}
-#stock-body meter{display:block;width:100%;height:14px;accent-color:#145433}
-#stock-body meter::-webkit-meter-bar{border:none;background:#e7dccc}
-#stock-body meter::-webkit-meter-optimum-value{background:#256342;border-radius:6px}
+#stock-body meter{display:block;width:100%;height:14px;accent-color:#277b73}
+#stock-body meter::-webkit-meter-bar{border:none;background:#e9eeec}
+#stock-body meter::-webkit-meter-optimum-value{background:#277b73;border-radius:6px}
 #stock-body .low::-webkit-meter-optimum-value{background:#e58c09}
 .picture{width:60px;height:60px;flex:none;display:grid;place-items:center;background: url(stock-art.png) no-repeat;background-size:337px auto;mask-image:radial-gradient(ellipse,#000 59%,transparent 73%)}
 .picture:has(svg){background:none}
@@ -42,7 +42,7 @@
 .picture.beans{background-position:-8px -415px}
 .picture.soda{background-position:-8px -520px}
 .picture.ice{background-position:-8px -582px}
-#stock-tabs{display:flex;border-top:1px solid #dac6ad;padding:6px 0 max(5px,env(safe-area-inset-bottom))}
-#stock-tabs button{flex:1;min-height:44px;color:#28241c;font-size:clamp(11px,3.3vw,14px);padding:4px 0}
-#stock-tabs button[aria-current=page]{color:#073f20;font-weight:bold;box-shadow:inset 0 -3px}
+#stock-tabs{display:flex;border-top:1px solid #d5deda;background:white;gap:2px;padding:7px 5px max(5px,env(safe-area-inset-bottom))}
+#stock-tabs button{flex:1;min-height:44px;color:#536769;font:600 clamp(10px,3.1vw,14px) Arial,sans-serif;padding:4px 0}
+#stock-tabs button[aria-current=page]{background:#173d40;color:white;border-radius:12px}
 @media(max-width:365px){#stock-heading button{font-size:21px}.material{gap:4px}}

@@ -266,10 +266,10 @@ const purchases = (() => {
     if(el('buy'))return;
     const box=el('supply');
     box.innerHTML=`<style>
-    #supply{font:15px system-ui;color:#193e31;background:#fcf8ef;padding:12px;border-radius:16px}
-    #supply :is(button,input,select){font:inherit;min-width:0;max-width:100%;padding:9px;border-radius:9px;background:white;color:inherit;border:1px solid #ddd6c8}
+    #supply{font:15px system-ui;color:#173d40;background:#f3f2ee;padding:12px;border-radius:16px}
+    #supply :is(button,input,select){font:inherit;min-width:0;max-width:100%;padding:9px;border-radius:9px;background:white;color:inherit;border:1px solid #d5deda}
     #supply :is(input,select){width:100%;font-size:16px}
-    #supply button.primary{background:#174333;color:white;width:100%}
+    #supply button.primary{background:#173d40;color:white;width:100%}
     #supply fieldset{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:5px;padding:9px 0;border:0;min-width:0}
     #supply fieldset input:first-child{grid-column:1/3}
     #supply fieldset .target,#supply fieldset .custom,#supply fieldset small{grid-column:1/-1}
