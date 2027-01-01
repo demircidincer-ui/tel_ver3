@@ -124,6 +124,8 @@ with sync_playwright() as pw:
         d.accept()
     p.on('dialog',accept)
     p.click('#nav-stock')
+    assert p.locator("#stock-tabs [aria-current=page]").evaluate("b=>getComputedStyle(b).backgroundColor")== "rgb(23, 61, 64)"
+    assert p.locator(".stock-total").evaluate("b=>getComputedStyle(b).backgroundImage.includes('linear-gradient')")
     p.click('[data-page="4"]')
     assert p.locator('#known option[value="Böğürtlen"]').count()==1
     assert p.locator('#vendor').count()==0

@@ -6,16 +6,16 @@ const recipes=(()=>{
   const dialog=document.createElement('dialog');
   dialog.id='recipes';
   dialog.innerHTML=`<style>
-    #recipes{margin:auto;width:min(100%,560px);max-width:100%;height:95dvh;max-height:95dvh;background:#fcf6ec;color:#143f30;padding:16px;border:0;border-radius:20px;font:15px system-ui}
+    #recipes{margin:auto;width:min(100%,560px);max-width:100%;height:95dvh;max-height:95dvh;background:#f3f2ee;color:#173d40;padding:16px;border:0;border-radius:20px;font:15px system-ui}
     #recipes::backdrop{background:#12261ec9}
-    #recipes :is(input,select,button,textarea){min-width:0;max-width:100%;padding:10px 6px;border:1px solid #ddcdb9;border-radius:10px;color:inherit;background:white;font:16px system-ui}
+    #recipes :is(input,select,button,textarea){min-width:0;max-width:100%;padding:10px 6px;border:1px solid #d5deda;border-radius:10px;color:inherit;background:white;font:16px system-ui}
     #recipes button{cursor:pointer;min-height:44px}
     #recipes h2{margin:10px 0}
     #recipes p{margin:10px 0;line-height:1.4}
     #recipes .rc-line{display:grid;grid-template-columns:minmax(0,1fr) 66px 72px 36px;gap:4px;margin:8px 0}
     #recipes .rc-entry{display:block;width:100%;text-align:left;margin:7px 0;padding:12px}
-    #recipes small[hidden]{display:none}\n    #recipes small{display:block;color:#705630;margin:4px 0;line-height:1.4}
-    #recipes .rc-primary{background:#16432e;color:white;width:100%;margin-top:12px}
+    #recipes small[hidden]{display:none}\n    #recipes small{display:block;color:#536769;margin:4px 0;line-height:1.4}
+    #recipes .rc-primary{background:#173d40;color:white;width:100%;margin-top:12px}
     #recipes [role=status]{color:#922c10}
     #recipes textarea,#rc-search{width:100%}
     #rc-filters select{margin-top:6px;width:49%}
@@ -23,7 +23,7 @@ const recipes=(()=>{
     #recipes #rc-summary button{font-size:14px;text-align:left;padding:8px}
     #rc-summary b{font-size:19px}
     #rc-summary [aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
-    .rc-money{display:block;padding-top:7px;margin-top:8px;border-top:1px solid #eee4d4;font-size:14px;line-height:1.6}
+    .rc-money{display:block;padding-top:7px;margin-top:8px;border-top:1px solid #d5deda;font-size:14px;line-height:1.6}
   </style>
   <section id="rc-index"><button style="float:right" id="rc-close">Kapat</button><h2>Reçete kontrolü</h2><div id="rc-summary"></div>
   <p>Ürün sayıları birden fazla gruba girebilir. Hazır ürünler onaylı ve bir porsiyon için yeterlidir.</p>
