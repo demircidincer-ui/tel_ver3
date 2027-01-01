@@ -19,13 +19,18 @@ const recipes=(()=>{
     #recipes [role=status]{color:#922c10}
     #recipes textarea,#rc-search{width:100%}
     #rc-filters select{margin-top:6px;width:49%}
+  #rc-summary{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    #recipes #rc-summary button{font-size:14px;text-align:left;padding:8px}
+    #rc-summary b{font-size:19px}
+    #rc-summary [aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+    .rc-money{display:block;padding-top:7px;margin-top:8px;border-top:1px solid #eee4d4;font-size:14px;line-height:1.6}
   </style>
-  <section id="rc-index"><button style="float:right" id="rc-close">Kapat</button><h2>Reçeteler</h2>
-  <p>Bir porsiyon için tahmini miktarlar. Kontrol edilen reçeteler yeni ödemelerde stoktan düşer. Her malzemeyi kendi stok kartına bağlayabilirsiniz.</p>
+  <section id="rc-index"><button style="float:right" id="rc-close">Kapat</button><h2>Reçete kontrolü</h2><div id="rc-summary"></div>
+  <p>Ürün sayıları birden fazla gruba girebilir. Hazır ürünler onaylı ve bir porsiyon için yeterlidir.</p>
   <div id="rc-filters"><input type="search" id="rc-search" placeholder="Ürün veya malzeme ara">
   <select id="rc-cat" aria-label="Kategori"></select>
-  <select id="rc-state" aria-label="Durum"><option value="">Tümü</option><option>Bekleyen</option><option>Kontrol edildi</option><option>Notlu</option></select></div>
-  <p id="rc-count"></p><div id="rc-list"></div></section>
+  <select id="rc-state" aria-label="Durum"><option value="">Tümü</option><option>Bekleyen</option><option>Kontrol edildi</option><option>Notlu</option><option>Hazır</option><option>Eşleşmeyen</option><option>Yetersiz stok</option><option>Zarar</option></select></div>
+  <small>Porsiyon başına tahmini brüt kâr, menü fiyatından ortalama malzeme maliyeti düşülerek hesaplanır. İndirim ve işletme giderleri hariçtir. Hazırlama suyu hesaba katılmaz. Eksik tutarlar — ile gösterilir.</small><p id="rc-count"></p><div id="rc-list"></div></section>
   <form id="rc-form" hidden><button type="button" id="rc-back">← Liste</button>
   <h2 id="rc-title"></h2><p id="rc-note"></p>
   <div id="rc-lines"></div><button type="button" id="rc-add">＋ Malzeme</button>
@@ -38,20 +43,48 @@ const recipes=(()=>{
   const {preparationWater,stockRows}=consumption;
   const waterLabel='Hazırlama suyu · Stok dışı';
   function draft(r){return saved[r.id]?.name===r.name?saved[r.id]:r;}
+  const fmt=n=>n===null?'—':n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const groups=[
+    ['Hazır',v=>v.stats.ready,'#176342'],
+    ['Bekleyen',v=>!v.checked,'#805c05'],
+    ['Eşleşmeyen',v=>v.stats.unmatched.length,'#ab3030'],
+    ['Yetersiz stok',v=>v.stats.low.length,'#b0490b']
+  ];
+  el('rc-summary').onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button)return;
+    const state=el('rc-state');
+    state.value=state.value===button.value?'':button.value;
+    list();
+  };
+  function details(s){
+    const warnings=[['Kart veya birim eksik',s.unmatched],['Stok yetersiz',s.low],['Maliyet eksik',s.unknown]]
+      .filter(([,a])=>a.length).map(([label,a])=>label+' · '+escape(a.join(', ')));
+    const margin=s.margin===null?'—':'%'+s.margin.toLocaleString('tr',{maximumFractionDigits:1});
+    return warnings.map(w=>'<small style="color:#a63518">'+w+'</small>').join('')+
+      '<span class="rc-money">Satış '+fmt(s.sale)+' · Maliyet '+fmt(s.cost)+
+      '<br><b style="color:'+(s.profit<0?'#ab3030':'#176342')+'">Brüt kâr '+fmt(s.profit)+' · Marj '+margin+'</b></span>';
+  }
   function list(){
     const q=lower(el('rc-search').value.trim()),cat=el('rc-cat').value,state=el('rc-state').value;
-    const rows=defaults.filter(r=>{
-      const v=draft(r);
-      return (!cat||cat===r.cat)&&(!state||(state==='Notlu'?r.note||v.memo:
-        state==='Bekleyen'?!v.checked:v.checked))&&lower([r.name,...v.rows.map(x=>x[0])].join(' ')).includes(q);
-    });
+    const balances=purchases.balances();
+    const products=defaults.filter(r=>(!cat||cat===r.cat)&&lower([r.name,...draft(r).rows.map(x=>x[0])].join(' ')).includes(q))
+      .map(r=>{
+        const v=draft(r),item=window._menu?.find(m=>m.id===r.id&&m.name===r.name);
+        return {...v,id:r.id,name:r.name,cat:r.cat,note:r.note,stats:balances&&consumption.report(v,balances,item?.price)};
+      });
+    el('rc-summary').innerHTML=balances?groups.map(([label,test,color])=>
+      '<button type="button" value="'+label+'" aria-pressed="'+(state===label)+'" style="color:'+color+'"><b>'+
+      products.filter(test).length+'</b> '+label+'</button>').join(''):'Stok yükleniyor. Tekrar açın.';
+    const group=groups.find(([label])=>state===label);
+    const rows=products.filter(v=>group?balances&&group[1](v):state==='Notlu'?v.note||v.memo:
+      state==='Kontrol edildi'?v.checked:state==='Zarar'?v.stats?.profit<0:true);
     el('rc-count').textContent=rows.length+' ürün · '+defaults.filter(r=>draft(r).checked).length+' / '+defaults.length+' kontrol edildi';
-    el('rc-list').innerHTML=rows.map(r=>{
-      const v=draft(r);
-      return `<button class="rc-entry" data-id="${r.id}"><b>${escape(r.name)}</b>
-        <small>${escape(r.cat)} · ${v.checked?'✓ Kontrol edildi':r.cat==='Dondurma'?'Mevcut takip':r.note?'Kontrol gerekli':'Tahmini'}</small>
-        ${v.rows.map(([name,n,u])=>escape(name)+' '+Number(n).toLocaleString('tr')+' '+escape(u)+(preparationWater(name)?' (stok dışı)':'')).join(' · ')}</button>`;
-    }).join('')||'Eşleşen ürün yok.';
+    el('rc-list').innerHTML=rows.map(v=>
+      '<button class="rc-entry" data-id="'+v.id+'"><b>'+escape(v.name)+'</b>'+
+      '<small>'+escape(v.cat)+' · '+(v.checked?'✓ Kontrol edildi':'Tahmini')+'</small>'+
+      v.rows.map(([name,n,u])=>escape(name)+' '+Number(n).toLocaleString('tr')+' '+escape(u)+(preparationWater(name)?' (stok dışı)':'')).join(' · ')+
+      (v.stats?details(v.stats):'')+'</button>').join('')||'Eşleşen ürün yok.';
   }
   function line([name='',qty='',unit='g',materialId]){
     const row=document.createElement('div');
@@ -160,6 +193,7 @@ const recipes=(()=>{
   };
   dialog.oncancel=e=>{if(el('rc-form').inert)e.preventDefault();};
   async function open(){
+    saved=null;el("rc-summary").replaceChildren();
     dialog.showModal();
     el('rc-list').replaceChildren();el('rc-count').textContent='';saved=null;
     el('rc-form').hidden=true;el('rc-index').hidden=false;
@@ -174,5 +208,6 @@ const recipes=(()=>{
       back();
     }catch{el('rc-status').textContent='Test reçeteleri yüklenemedi.';}
   }
+  window.addEventListener("stock-balances-ready",()=>{if(dialog.open&&saved&&!el("rc-index").hidden)list();});
   return {open,stockRows};
 })();

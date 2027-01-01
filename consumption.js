@@ -87,5 +87,43 @@ const consumption=(()=>{
     return {items,docs,missing};
   }
   const compatible=(a,b)=>a===b||pair[a]===b;
-  return {idFor,cardId,stockKey,compatible,listen,preparationWater,stockRows,snapshot,calculate,scale};
+  // Tek porsiyon için aynı kartı paylaşan satırlar aynı bakiyeden ayrılır.
+  function report(recipe,balances,price){
+    const unmatched=new Set(),low=new Set(),unknown=new Set();
+    const remaining=new Map();
+    let cents=0;
+    const rows=stockRows(recipe.rows);
+    for(const [name,n,unit,materialId] of rows){
+      if(unit==='top'){unknown.add(name);continue;}
+      let need=Math.round(n*scale*factor(unit)),found=false,lastCost;
+      for(const u of [unit,pair[unit]]){
+        if(!u||!need)break;
+        const key=stockKey({name,unit:u,materialId});
+        const item=balances.get(key);
+        if(!item)continue;
+        found=true;
+        const available=remaining.get(key)??Math.max(0,item.qty*factor(u));
+        const take=Math.min(available,need);
+        remaining.set(key,available-take);
+        if(item.cost>0&&Number.isFinite(item.cost)){
+          lastCost=item.cost/factor(u);
+          cents+=take*lastCost;
+        }else if(take)unknown.add(name);
+        need-=take;
+      }
+      if(!found)unmatched.add(name);
+      else if(need){
+        low.add(name);
+        if(lastCost)cents+=need*lastCost;
+        else unknown.add(name);
+      }
+    }
+    const cost=rows.length&&!unmatched.size&&!unknown.size?Math.round(cents)/100:null;
+    const sale=Number.isFinite(price)&&price>0?price:null;
+    const profit=cost!==null&&sale!==null?Math.round((sale-cost)*100)/100:null;
+    return {unmatched:[...unmatched],low:[...low],unknown:[...unknown],cost,sale,profit,
+      margin:profit===null?null:profit/sale*100,
+      ready:!!recipe.checked&&cost!==null&&!low.size};
+  }
+  return {report,idFor,cardId,stockKey,compatible,listen,preparationWater,stockRows,snapshot,calculate,scale};
 })();

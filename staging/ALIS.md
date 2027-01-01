@@ -27,3 +27,9 @@ Test yedeğinde orders, recipeDrafts ve stockReceipts birlikte korunmalıdır. G
 Stok girişinde fişteki adı koruyup ortak kartı seçin veya oluşturun. Son kaydedilen eşleştirme aynı ad için önerilir. Reçetede farklı yazılan malzemeyi kart listesinden seçip miktar ve birimi kontrol edin. Eski kayıtlarda kimlik normalleştirilmiş addan türetilir. Önceden ayrı açılan kartlar birleştirilmez.
 
 Güncelleme öncesinde orders, stockReceipts ve recipeDrafts dallarını birlikte yedekleyin. Eski paket farklı adlara kurulan bağlantıları okuyamaz. Geri dönüşte satışları durdurun, önceki staging paketinde kart adlarıyla reçeteleri ve bakiyeleri karşılaştırın. Yeni satışların üzerine yedek yüklemeyin.
+
+## Reçete kontrolü ve kârlılık
+
+Stok → Malzemeler → Reçeteler ekranında renkli sayaçlara dokunarak ürünleri süzün. Aynı ürün hem bekleyen hem eşleşmeyen olabilir. Hazır sayılması için reçete onaylı, maliyet biliniyor ve tek porsiyona yetecek stok bulunuyor olmalıdır. Eşleşmeyen ürünlerde kartı ve birimi kontrol edin.
+
+Hesap, güncel menü fiyatını ve stok kartlarının hareketli ortalama maliyetini kullanır. Yetersiz miktar son bilinen birim maliyetiyle tahmin edilir. Hazırlama suyu hariçtir. Top maliyeti bilinmediğinde veya kart eksikse toplam gösterilmez. Brüt marj, porsiyon kârının menü fiyatına oranıdır. İndirim, işçilik ve genel giderler dahil değildir. Bu tahmin geçmiş satışları değiştirmez. Yeni kayıt alanı yoktur.
