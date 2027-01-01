@@ -391,7 +391,7 @@ body:has(#scr-staff.active){overflow:hidden}
 
     <div class="screen" id="scr-expenses" style="display:none">
       <!-- Günlük özet -->
-      <div class="stat-row" id="exp-summary" style="margin-bottom:16px"></div>
+      <div class="stat-row" id="exp-summary" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:16px"></div>
 
       <!-- Gider geçmişi -->
       <div class="tcard">
@@ -528,17 +528,19 @@ body:has(#scr-staff.active){overflow:hidden}
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn);
 </script>
-<script src="./table-bill.js?v=35"></script>
-<script src="./expense-catalog.js?v=35"></script>
-<script src="./payments.js?v=35"></script>
+<script src="./table-bill.js?v=39"></script>
+<script src="./consumption.js"></script>
+<script src="./purchases.js"></script>
+<script src="./expense-catalog.js?v=39"></script>
+<script src="./payments.js?v=39"></script>
 <!-- FIREBASE -->
 <script src="./staff.js?v=38"></script>
 <script src="./live-orders.js?v=35"></script>
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import { initializeApp } from './firebase-app.js';
 import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, onChildRemoved, remove, update,
          query, orderByChild, orderByKey, startAt, endAt, get, runTransaction }
-  from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+  from './firebase-database.js';
 
 const db = getDatabase(initializeApp({
   apiKey: "AIzaSyA8FUE8jnNZ2bVZ761TH4DFvG2DYxDvnfU",
@@ -559,6 +561,7 @@ window.markAdminPresence=function() {
 }
 setInterval(markAdminPresence,30000);
 document.addEventListener('visibilitychange',markAdminPresence);
+consumption.listen(db,ref,onValue);
 onValue(ref(db, '.info/connected'), snap => {
   adminConnected=snap.val()===true;
   markAdminPresence();
@@ -628,13 +631,11 @@ onValue(ref(db, 'staffDevices'), snap => {
 
 expenseCatalog.connect(db, ref, onValue);
 
-onValue(ref(db, 'expenses'), snap => {
-  const val = snap.val();
-  window._expenses = val ? Object.values(val).sort((a,b) => (b.ts||0)-(a.ts||0)) : [];
+purchases.listen(db,ref,onValue,()=>{
   if (window._appReady && document.getElementById('scr-expenses')?.classList.contains('active')) {
     renderExpenses();
   }
-}, err => console.error('expenses:', err));
+});
 
 onValue(ref(db, 'tables'), snap => {
   const val = snap.val();
@@ -1183,7 +1184,7 @@ function renderDevices() {
 
   if (!window._devices) {
     if (window.FB_DB && window.FB_REF) {
-      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js').then(m => {
+      import('./firebase-database.js').then(m => {
         m.get(m.ref(window.FB_DB, 'staffDevices')).then(snap => {
           const val = snap.val();
           window._devices = val
@@ -1372,13 +1373,16 @@ function renderExpenseSummary() {
   const todayExp = getExpenses()
     .filter(e => e.date === today)
     .reduce((s,e) => s + e.amount, 0);
-  const net = todayRev - todayExp;
+  const todayStock = (window._stockPayments || []).filter(e=>e.date===today)
+    .reduce((total,e)=>total+Math.round(e.amount*100),0)/100;
+  const net = todayRev - todayExp - todayStock;
   const netColor = net >= 0 ? 'var(--gr)' : 'var(--r)';
   const netSign  = net >= 0 ? '+' : '';
   document.getElementById('exp-summary').innerHTML = `
     <div class="scard"><div class="sval">${fmt(todayRev)}</div><div class="slbl">Bugünkü Gelir</div></div>
-    <div class="scard"><div class="sval" style="color:var(--r)">${fmt(todayExp)}</div><div class="slbl">Bugünkü Gider</div></div>
-    <div class="scard"><div class="sval" style="color:${netColor}">${netSign}${fmt(net)}</div><div class="slbl">Net Kasa (Bugün)</div></div>
+    <div class="scard"><div class="sval" style="color:var(--r)">${fmt(todayExp)}</div><div class="slbl">İşletme gideri</div></div>
+    <div class="scard"><div class="sval" style="color:var(--r)">${fmt(todayStock)}</div><div class="slbl">Stok alımı</div></div>
+    <div class="scard"><div class="sval" style="color:${netColor}">${netSign}${fmt(net)}</div><div class="slbl">Net (Bugün)</div></div>
   `;
 }
 
@@ -1410,7 +1414,7 @@ function renderExpenseHistory() {
         <td><span class="badge" style="${_expCatStyle(e.category)}">${expenseCatalog.escape(e.category)}</span></td>
         <td><b style="color:var(--r)">${fmt(e.amount)}</b></td>
         <td style="color:var(--muted);font-size:13px;max-width:200px">${e.product ? expenseCatalog.escape(e.product) + ' · ' + e.quantity + ' ' + expenseCatalog.escape(expenseCatalog.unitLabel(e.unit)) : ''}${e.product && e.note ? '<br>' : ''}${expenseCatalog.escape(e.note || (e.product ? '' : '—'))}</td>
-        <td><button class="btn btn-d btn-sm" onclick="deleteExpense('${e.id}')">🗑</button></td>
+        <td>${e.purchase ? 'Stok' : `<button class="btn btn-d btn-sm" onclick="deleteExpense('${e.id}')">🗑</button>`}</td>
       </tr>`).join('')
       + `<tr style="background:var(--bg)">
           <td colspan="3" style="font-weight:700;color:var(--muted);font-size:13px">${list.length} gider</td>
