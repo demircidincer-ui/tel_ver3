@@ -26,18 +26,20 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
 </script>
 
 <script src="./order-queue.js?v=35"></script>
-<script src="./table-bill.js?v=35"></script>
-<script src="./expense-catalog.js?v=35"></script>
+<script src="./table-bill.js?v=39"></script>
+<script src="./consumption.js"></script>
+<script src="./purchases.js"></script>
+<script src="./expense-catalog.js?v=39"></script>
 <script src="./order-merge.js?v=35"></script>
-<script src="./payments.js?v=35"></script>
+<script src="./payments.js?v=39"></script>
 <!-- FIREBASE -->
 <script src="./staff.js?v=38"></script>
 <script src="./live-orders.js?v=35"></script>
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import { initializeApp } from './firebase-app.js';
 import { getDatabase, ref, set, push, onValue, onChildAdded, onChildChanged, onChildRemoved, remove, update, onDisconnect,
          query, orderByChild, startAt, get, runTransaction }
-  from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+  from './firebase-database.js';
 
 const db = getDatabase(initializeApp({
   apiKey: "AIzaSyA8FUE8jnNZ2bVZ761TH4DFvG2DYxDvnfU",
@@ -80,6 +82,7 @@ document.addEventListener('visibilitychange', () => {
   else stopHeartbeat();
 });
 
+consumption.listen(db,ref,onValue);
 onValue(ref(db, '.info/connected'), snap => {
   presenceConnected = snap.val() === true;
   window.mergeConnected = presenceConnected;
@@ -94,6 +97,7 @@ onValue(ref(db, '.info/connected'), snap => {
 onValue(ref(db, 'menu'), snap => {
   const val = snap.val();
   window._menu = val ? (Array.isArray(val) ? val : Object.values(val)).sort((a,b) => a.id - b.id) : null;
+  if (window._menu) { try { localStorage.setItem('asina_menu',JSON.stringify(window._menu)); } catch { console.warn('Menü çevrimdışı kaydedilemedi'); } }
   window._menuMapDirty = true; // lookup map yenilenecek
   if (typeof window.runSeasonMigration === 'function') window.runSeasonMigration();
   if (window._scheduleMenuRender) window._scheduleMenuRender();
@@ -165,12 +169,10 @@ onValue(ref(db, 'settings'), snap => {
 expenseCatalog.connect(db, ref, onValue);
 
 // Expenses
-onValue(ref(db, 'expenses'), snap => {
-  const val = snap.val();
-  window._expenses = val ? Object.values(val).sort((a,b) => (b.ts||0)-(a.ts||0)) : [];
+purchases.listen(db,ref,onValue,()=>{
   expenseCatalog.stats();
   renderExpenseHistory();
-}, err => console.error('expenses:', err));
+});
 
 // Tables (masa)
 onValue(ref(db, 'tables'), snap => {
@@ -1154,6 +1156,9 @@ window.registerDevice = async function() {
   #ec-history #exp-filter-cat { grid-column:1/-1; }
   #ec-history .exp-row { margin:8px 0; }
 </style>
+<link rel="stylesheet" href="./stock.css">
+<script src="./stock.js"></script>
+<script defer src="./recipes.js"></script>
 </head>
 <body>
 
@@ -1231,6 +1236,7 @@ window.registerDevice = async function() {
         <div class="products-scroll sale-products">
           <h3 id="ec-category-title"></h3>
           <div id="ec-products" class="ec-products"></div>
+          <button class="ec-button" style="margin-top:14px" onclick="openStockPopup();stockView.show(4)">Malzeme alımı → Stok girişi</button>
         </div>
       </div>
     </div>
@@ -1323,6 +1329,7 @@ window.registerDevice = async function() {
         <span class="nav-label">Bekleyenler</span>
         <span id="pending-badge" style="display:none;position:absolute;top:4px;right:calc(50% - 28px);background:#FF3B30;color:white;border-radius:8px;font-size:9px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center"></span>
       </button>
+      <button class="nav-item" id="nav-stock" onclick="openStockPopup()"><span class="nav-icon">📦</span><span class="nav-label">Stok</span></button>
       <button class="nav-item" onclick="switchTab('expenses',this)">
         <span class="nav-icon">💸</span>
         <span class="nav-label">Giderler</span>
@@ -1557,23 +1564,23 @@ window.registerDevice = async function() {
     </div>
   </div>
 
-  <div class="modal-overlay" id="stock-overlay" onclick="closeStockOut(event)">
-    <div class="modal" style="max-height:85%;overflow-y:auto;padding-bottom:40px">
-      <div class="modal-handle"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <div class="modal-title" style="margin-bottom:0">🍦 Dondurma Stoku</div>
-        <button style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted)" onclick="closeStockPopup()">✕</button>
-      </div>
-      <div style="margin-bottom:14px">
+  <section id="stock-overlay" aria-label="Stok yönetimi">
+    <div id="stock-scroll">
+      <div id="stock-heading"><button aria-label="Geri" onclick="stockView.back()">← <i>Aşina</i></button><b id="stock-person"></b></div>
+      <div id="stock-body"></div>
+      <div id="supply" hidden></div>
+      <div id="ice-section" hidden>
+        <h2>Dondurma stoku</h2>
         <div class="spk-row" onclick="openSpkOverlay()" style="cursor:pointer">
           <span class="spk-lbl">1 kg /</span>
           <span class="spk-val" id="spk-display"></span>
           <span class="spk-lbl">top ✎</span>
         </div>
       </div>
-      <div id="stock-popup-body"></div>
+      <div id="stock-popup-body" hidden></div>
     </div>
-  </div>
+    <nav id="stock-tabs" aria-label="Stok sekmeleri"></nav>
+  </section>
 
   <!-- KATEGORİ DETAY POPUP -->
   <div class="modal-overlay" id="cat-detail-overlay" onclick="closeCatDetailOut(event)">
@@ -1794,6 +1801,7 @@ window._allOrdersForStats = null;
 let historyStarted = false;
 let statsSales = [];
 function refreshHistory() {
+  purchases.summary();
   if (!document.getElementById('screen-chart').classList.contains('active')) return;
   statsSales = buildSalesFromOrders(window._allOrdersForStats || window._orders || []);
   renderChart();
@@ -2427,6 +2435,9 @@ async function confirmSpk() {
 }
 
 function openStockPopup() {
+  ensureStatsData();
+  purchases.open();
+  stockView.show(0);
   renderStockPopup();
   document.getElementById('stock-overlay').classList.add('open');
 }
@@ -2438,6 +2449,7 @@ function closeStockOut(e) {
 }
 
 function renderStockPopup() {
+  stockView.refresh();
   const spkDisplay = document.getElementById('spk-display');
   if (spkDisplay) spkDisplay.textContent = getSpk();
 
@@ -3670,7 +3682,7 @@ function renderExpenseHistory() {
         ${e.note ? `<div class="exp-row-note">${expenseCatalog.escape(e.note)}</div>` : ''}
       </div>
       <span class="exp-row-amt">${fmt(e.amount)}</span>
-      <button class="exp-row-del" onclick="deleteExpense('${e.id}')">🗑</button>
+      ${e.purchase ? 'Stok' : `<button class="exp-row-del" onclick="deleteExpense('${e.id}')">🗑</button>`}
     </div>`).join('')
     + `<div class="exp-total-bar">
         <span class="exp-total-lbl">${list.length} gider toplam</span>

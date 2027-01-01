@@ -47,6 +47,44 @@ const expenseCatalog = (() => {
   };
   const categoryNameKey = name => (name || '').trim().toLocaleLowerCase('tr-TR');
   const otherKey = categoryNameKey('Diğer');
+  // Yalnızca giriş kataloğunu süz. Eski gider belgelerini yeniden sınıflandırma.
+  const stockKey = name => categoryNameKey(name).normalize('NFD')
+    .replace(/\p{M}/gu,'').replaceAll('ı','i').replace(/[^a-z0-9]+/g,' ').trim();
+  const stockGroup = /^(?:ham ?madde(?:ler)?|sarf(?: malzeme(?:leri)?)?|meyve(?:ler)?|meyve sebze|sebze meyve|sebzeler|sut urunleri|sut ve sut urunleri|icecek(?:ler)?|ambalaj(?: malzemeleri)?|manav|gida|alkol|kuruyemis|bakliyat|baharat|suruplar|stok alimi)(?: alimi| giderleri)?$/;
+  const material = /^(?:.* )?(sut|sutler|meyve|meyveler|sebze|kahve|kahveler|kahve cekirdegi|espresso|dondurma|kulah|surup|soda|maden suyu|karton bardak|kagit bardak|plastik bardak|pipet|pecete|limon|cilek|portakal|muz|elma|avokado|ananas|mango|kivi|karpuz|kavun|nane|seftali|frambuaz|yaban mersini|suyu|matcha|cay|seker|un|krema|yogurt|tereyagi|yumurta|cikolata|kakao|kola|buz|sut tozu|bal|fistik|findik)(?: \d+(?: \d+)? ?(?:kg|g|gr|l|lt|ml|adet))?$/;
+  const stockNames = new Set();
+  const stockHint = 'Bu malzemeyi Stok → Stok girişi bölümünden ekleyin.';
+  function isStock(name){
+    const k=stockKey(name);
+    return material.test(k)||stockGroup.test(k)||stockNames.has(k);
+  }
+  function splitCatalog(groups) {
+    const materials = new Map();
+    const result = {};
+    stockNames.clear();
+    for(const [id,group] of active(groups)){
+      const stock=['standard_ingredients','standard_consumables'].includes(group.standardKey)
+        || isStock(group.name);
+      const products={...group.products};
+      for(const [pid,item] of active(group.products)){
+        if(stock||isStock(item.name)){
+          materials.set(stockKey(item.name),item.name);
+          delete products[pid];
+        }
+      }
+      if(!stock)result[id]={...group,products};
+    }
+    for(const k of materials.keys())stockNames.add(k);
+    // Karışık kategorilerde aynı adda kayıtlar varsa onlar da stokta kalır.
+    for(const group of Object.values(result)){
+      for(const [pid,item] of active(group.products)){
+        if(stockNames.has(stockKey(item.name)))delete group.products[pid];
+      }
+    }
+    window.stockCatalogNames=[...new Set(['Süt','Kahve','Meyve','Külah','Şurup','Karton bardak',...materials.values()])];
+    window.dispatchEvent(new Event('stock-catalog-ready'));
+    return result;
+  }
   let catalog = null;
   let adminCategoryId;
   let categoryId;
@@ -92,7 +130,7 @@ const expenseCatalog = (() => {
 
   function connect(db, ref, onValue) {
     onValue(ref(db, 'expenseCatalog'), snapshot => {
-      catalog = withStandardCategories(snapshot.val() || {});
+      catalog = splitCatalog(withStandardCategories(snapshot.val() || {}));
       render();
       renderAdmin();
     }, () => {
@@ -189,6 +227,10 @@ const expenseCatalog = (() => {
       return;
     }
     const typedName = capitalizeName(byId('ec-new-product').value.trim().replace(/\s+/g,' '));
+    if (isStock(item?.name || typedName)) {
+      status.textContent = stockHint;
+      return;
+    }
     let productId = product;
     let productName = item?.name;
     let newProduct;
@@ -349,6 +391,7 @@ const expenseCatalog = (() => {
     const field = event.currentTarget.elements.category;
     const name = capitalizeName(field.value.trim());
     if (!catalog || !name || field.disabled) return;
+    if (isStock(name)) { byId('ec-admin-status').textContent=stockHint; return; }
     if (active(catalog).some(([, item]) => item.name.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'))) {
       byId('ec-admin-status').textContent = 'Bu kategori katalogda var.';
       return;
@@ -414,6 +457,7 @@ const expenseCatalog = (() => {
     const name = capitalizeName(field.value.trim());
     const category = catalog?.[id];
     if (!category || category.archived || !name || field.disabled) return;
+    if (isStock(name)) { byId('ec-admin-status').textContent=stockHint; return; }
     if (categoryNameKey(name) === otherKey) {
       byId('ec-admin-status').textContent = 'Diğer kutusu her kategoride hazır.';
       return;
@@ -472,6 +516,7 @@ const expenseCatalog = (() => {
       status.textContent = 'Bu kayıt katalogdan kaldırıldı.';
       return;
     }
+    if (isStock(name)) { status.textContent=stockHint; return; }
     if (!normalized || (product && normalized === otherKey)) {
       status.textContent = 'Farklı bir ad gir.';
       return;
