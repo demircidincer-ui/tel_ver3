@@ -58,6 +58,8 @@ guard=Path('staging/start.js').read_text()
 for key,val in dict(PROJECT=project,UID=uid,ORIGIN=origin,URL=url,LOCAL=local).items():
     guard=guard.replace('@'+key+'@',json.dumps(val))
 (web/'start.js').write_text(guard)
+for file in ['transfer.html','transfer.js']:
+    shutil.copy(Path('staging')/file,web)
 for file in ['index.html','admin.html']:
     html=Path(file).read_text().replace(cdn,'./')
     html,n=re.subn(r'const db = getDatabase\(initializeApp\(\{.*?\}\)\);',

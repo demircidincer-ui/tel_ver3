@@ -94,7 +94,7 @@ const purchases = (() => {
   }
   function updateNames(){
     if(!el('known'))return;
-    const names=new Set([...(window.stockCatalogNames||[]),...Array.from(cards.values(),c=>c.name)]);
+    const names=new Set([...(window.comparisonMode?[]:window.stockCatalogNames||[]),...Array.from(cards.values(),c=>c.name)]);
     el('known').replaceChildren(...Array.from(names,name=>new Option(name,name)));
   }
   window.addEventListener('stock-catalog-ready',summary);
@@ -115,8 +115,8 @@ const purchases = (() => {
       if(defined&&!c.units.length)c.units.push(unit);
       cards.set(materialId,c);
     }
-    for(const [category,name,unit] of defaults)include(name,category,unit);
-    for(const {name,category} of window.stockCatalogEntries||[])include(name,category);
+    if(!window.comparisonMode)for(const [category,name,unit] of defaults)include(name,category,unit);
+    for(const {name,category,unit} of window.stockCatalogEntries||[])include(name,category,window.comparisonMode?unit:undefined);
     for(const {name,category,unit} of Object.values(definitions))include(name,category,unit,true);
     for(const card of cards.values()){
       card.category ||= 'Diğer';

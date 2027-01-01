@@ -434,4 +434,38 @@ with sync_playwright() as pw:
     assert json.loads(recovery.value.path().read_text())['payments'][0]['amount']==200
     assert not errors, errors
     print('Yönetim OK')
+    # Transfer must not mix the old and new records or reset the panel lock.
+    p.close()
+    p=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    p.set_default_timeout(8000)
+    p.route('https://**/*',lambda r:r.abort())
+    p.on('pageerror',lambda e:errors.append(e.stack[:240]))
+    p.on('dialog',lambda d:d.accept())
+    fixture={'menu':{'a':{'id':111,'name':'Örnek','cat':'Test','season':'tüm','price':50}},
+        'tables':{'a':{'name':'Masa'}},'orders':{'s':{'id':'s','status':'paid','total':50,'date':'2026-01-02'}},
+        'expenseCatalog':{'standard_ingredients':{'products':{'x':{'name':'Örnek malzeme','unit':'kg'}}}}}
+    previous=p.request.get(root).json()
+    p.goto(url+'transfer.html')
+    p.locator('main').wait_for()
+    def upload(data):
+        p.set_input_files('#file',{'name':'example.json','mimeType':'application/json','buffer':json.dumps(data).encode()})
+    upload(dict(fixture,panelLock={}))
+    p.get_by_text('Dosya doğrulanamadı',exact=False).wait_for()
+    assert p.locator('#apply').is_hidden()
+    upload(fixture)
+    p.click('#apply')
+    p.get_by_text('Test kopyası etkin',exact=False).wait_for()
+    copied=p.request.get(root).json()
+    assert all(copied[k]==v for k,v in fixture.items()) and 'expenses' not in copied
+    assert copied['panelLock']==previous['panelLock'] and copied['comparisonBackup']['data']['menu']==previous['menu']
+    p.reload()
+    p.get_by_text('Test kopyası etkin',exact=False).wait_for()
+    assert p.locator('#apply').is_hidden()
+    p.click('#undo summary')
+    p.click('#restore')
+    p.wait_for_function("document.querySelector('main').hidden===false && document.querySelector('#undo').hidden")
+    restored=p.request.get(root).json()
+    assert all(restored[k]==v for k,v in previous.items()) and 'comparisonBackup' not in restored
+    assert not errors,errors
+    print('Kopya, yedek, test kilidi ve geri dönüş OK')
     browser.close()

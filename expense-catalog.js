@@ -70,7 +70,7 @@ const expenseCatalog = (() => {
       for(const [pid,item] of active(group.products)){
         if(stock||isStock(item.name)){
           materials.set(stockKey(item.name),item.name);
-          entries.push({name:item.name,category:stock?group.name:null});
+          entries.push({name:item.name,unit:({kg:"kg",litre:"L",adet:"adet"})[item.unit],category:stock?group.name:null});
           delete products[pid];
         }
       }

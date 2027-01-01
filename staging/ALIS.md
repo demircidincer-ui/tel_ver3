@@ -41,3 +41,9 @@ Stok → Malzemeler → Malzeme ekle ile kategori seçin veya yeni kategori yaz�
 Stok girişi sırasında kategoriden malzeme seçin. Eksik malzemeyi fişi kapatmadan ekleyebilirsiniz. Markalı fişler için Elle yaz / marka seçeneğini kullanın. İlk açılışta önerilen örnek malzemeler stok miktarı taşımaz.
 
 Yedeklere stockMaterials dalını da ekleyin. Bu dal, mevcut kart kimliğiyle ad, kategori ve birim saklar. Önceki pakete dönüldüğünde bağımsız tanımlar görünmez. Eski fiş ve hareketler korunur. Tanımları silmeyin veya eski fişleri yeniden girmeyin.
+
+## Test verilerinin karşılaştırılması
+
+Yalnızca doğrulanmış test hesabında transfer.html üzerinden çalışır. Özel dosya depoya eklenmez. Üretim adresine istek gönderilmez. Dosya özeti ve alan listesi doğrulanır. Telefonun test siparişleri ve ödemeleri eşitlenmeli, diğer test sekmeleri kapatılmalıdır. Aktarım çevrimiçi çalışır. Testteki mevcut işletme kayıtları comparisonBackup altında korunur. Tek koşullu yazımda sürüm çakışması olursa işlem durur. Panel kilidi ve test hesabı korunur. Yazımdan sonra kayıtlar yeniden okunur.
+
+Geri dönüş için aynı aktarım ekranından önceki test kayıtlarına dönün. Kopya üzerindeki çalışmalar comparisonHistory altında saklanır. Cihazın yerel verileri ve tarayıcı oturumu aktarılmaz. İlk kullanımda test cihazına farklı bir ad verin. Stok tanımları, geçmiş harcamaları yeniden stok veya gider saymadan aktif katalogdan gelir.
