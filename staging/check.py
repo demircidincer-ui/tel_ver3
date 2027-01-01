@@ -161,6 +161,21 @@ with sync_playwright() as pw:
     before_recipe=p.request.get(root).json()['stockReceipts']
     p.click('button:has-text("Reçeteler ·")')
     wait("document.querySelectorAll('.rc-entry').length===95")
+    p.click('#rc-summary button[value="Eşleşmeyen"]')
+    assert p.locator('.rc-entry').count()>0 and 'Kart veya birim eksik' in p.inner_text('#rc-list')
+    p.click('#rc-summary button[value="Eşleşmeyen"]')
+    assert p.evaluate("""()=>{
+      const rows=[['Süt',200,'ml'],['Su',30,'ml']];
+      const balances=purchases.balances();
+      const run=(r,p=20)=>consumption.report({rows:r,checked:true},balances,p);
+      const a=run(rows),b=run([...rows,['Süt',21,'L']]);
+      return balances.size===2 && a.ready && a.cost===9 && a.profit===11 && Math.abs(a.margin-55)<1e-8 &&
+        b.low.length===1 && !b.ready && run(rows,8).profit===-1 &&
+        run([['Süt',10,'g']]).profit===null && run([['Top',1,'top']]).cost===null &&
+        run(rows,0).margin===null && run([['Eksik',1,'adet']]).cost===null;
+    }"""
+    )
+    print('Reçete filtreleri, maliyet, marj, eksik kart ve yetersiz stok OK')
     assert p.evaluate("""async()=>{const rows=await (await fetch('./recipe-drafts.json')).json();
       return new Set(rows.map(r=>r.id)).size===95 && rows.every(r=>_menu.some(m=>m.id===r.id&&m.name===r.name)&&r.rows.every(a=>a[1]>0))
     }""")

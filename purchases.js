@@ -73,6 +73,7 @@ const purchases = (() => {
     const {items,docs,missing}=inventory(ledger);
     visible=Array.from(items.values());
     rebuildCards();
+    window.dispatchEvent(new Event("stock-balances-ready"));
     stockView.update(visible,docs,ready&&!!window._allOrdersForStats,missing);
     const history=Object.entries(docs).sort((a,b)=>b[1].ts-a[1].ts).map(([id,d])=>{
       if(d.kind)return `<p>${esc(d.date+' · '+d.by+' · '+d.kind+' · '+d.rows[0].name)} · ${d.rows[0].qty} ${esc(d.rows[0].unit)} · ${money(d.cents)}</p>`;
@@ -314,5 +315,5 @@ const purchases = (() => {
     reset();summary();
   }
   function move(i,kind){return run(()=>adjust(i,kind));}
-  return {open,listen,parse,move,summary,cards};
+  return {open,listen,parse,move,summary,cards,balances:()=>ready&&window._allOrdersForStats?new Map(visible.map(v=>[key(v),v])):null};
 })();
