@@ -23,6 +23,7 @@ const expenseCatalog = (() => {
   const active = records => Object.entries(records || {}).filter(([, entry]) => !entry.archived);
   const units = new Map([
     ['adet', {label:'Adet', price:'Adet', whole:true}],
+    ['g',{label:'g'}],['ml',{label:'ml'}],['paket',{label:'Paket'}],['koli',{label:'Koli'}],
     ['kg', {label:'Kg', price:'Kg', whole:false}],
     ['litre', {label:'Litre', price:'Litre', whole:false}],
     ['sise_50', {label:'50’lik Şişe', price:'Şişe', whole:true}],
@@ -47,48 +48,23 @@ const expenseCatalog = (() => {
   };
   const categoryNameKey = name => (name || '').trim().toLocaleLowerCase('tr-TR');
   const otherKey = categoryNameKey('Diğer');
-  // Yalnızca giriş kataloğunu süz. Eski gider belgelerini yeniden sınıflandırma.
-  const stockKey = name => categoryNameKey(name).normalize('NFD')
-    .replace(/\p{M}/gu,'').replaceAll('ı','i').replace(/[^a-z0-9]+/g,' ').trim();
-  const stockGroup = /^(?:ham ?madde(?:ler)?|sarf(?: malzeme(?:leri)?)?|meyve(?:ler)?|meyve sebze|sebze meyve|sebzeler|sut urunleri|sut ve sut urunleri|icecek(?:ler)?|ambalaj(?: malzemeleri)?|manav|gida|alkol|kuruyemis|bakliyat|baharat|suruplar|stok alimi)(?: alimi| giderleri)?$/;
-  const material = /^(?:.* )?(sut|sutler|meyve|meyveler|sebze|kahve|kahveler|kahve cekirdegi|espresso|dondurma|kulah|surup|soda|maden suyu|karton bardak|kagit bardak|plastik bardak|pipet|pecete|limon|cilek|portakal|muz|elma|avokado|ananas|mango|kivi|karpuz|kavun|nane|seftali|frambuaz|yaban mersini|suyu|matcha|cay|seker|un|krema|yogurt|tereyagi|yumurta|cikolata|kakao|kola|buz|sut tozu|bal|fistik|findik)(?: \d+(?: \d+)? ?(?:kg|g|gr|l|lt|ml|adet))?$/;
-  const stockNames = new Set();
-  const stockHint = 'Bu malzemeyi Stok → Stok girişi bölümünden ekleyin.';
-  function isStock(name){
-    const k=stockKey(name);
-    return material.test(k)||stockGroup.test(k)||stockNames.has(k);
-  }
-  function splitCatalog(groups) {
-    const materials = new Map();
-    const entries=[];
-    const result = {};
-    stockNames.clear();
-    for(const [id,group] of active(groups)){
-      const stock=['standard_ingredients','standard_consumables'].includes(group.standardKey)
-        || isStock(group.name);
-      const products={...group.products};
-      for(const [pid,item] of active(group.products)){
-        if(stock||isStock(item.name)){
-          materials.set(stockKey(item.name),item.name);
-          entries.push({name:item.name,unit:({kg:"kg",litre:"L",adet:"adet"})[item.unit],category:stock?group.name:null});
-          delete products[pid];
-        }
-      }
-      if(!stock)result[id]={...group,products};
+  let catalog = null,base;
+  function restore(list){
+    if(!base)return;
+    catalog=structuredClone(base);
+    const known=new Set(Object.values(base).flatMap(g=>Object.values(g.products||{}).map(r=>consumption.idFor(r.name))));
+    for(const r of list){
+      if(!r.name||known.has(consumption.idFor(r.name)))continue;
+      const name=r.category||'Diğer';
+      const key=groups().find(([,g])=>categoryNameKey(g.name)===categoryNameKey(name))?.[0]||consumption.idFor(name);
+      const g=catalog[key]??={name};
+      if(g.archived)continue;
+      const unit=({L:'litre'})[r.unit]||r.unit||'adet';
+      (g.products??={})[consumption.idFor(r.name)]={name:r.name,unit,virtual:true};
+      known.add(consumption.idFor(r.name));
     }
-    for(const k of materials.keys())stockNames.add(k);
-    // Karışık kategorilerde aynı adda kayıtlar varsa onlar da stokta kalır.
-    for(const group of Object.values(result)){
-      for(const [pid,item] of active(group.products)){
-        if(stockNames.has(stockKey(item.name)))delete group.products[pid];
-      }
-    }
-    window.stockCatalogEntries=entries;
-    window.stockCatalogNames=[...new Set(['Süt','Kahve','Meyve','Külah','Şurup','Karton bardak',...materials.values()])];
-    window.dispatchEvent(new Event('stock-catalog-ready'));
-    return result;
+    render();
   }
-  let catalog = null;
   let adminCategoryId;
   let categoryId;
   let draft;
@@ -133,7 +109,8 @@ const expenseCatalog = (() => {
 
   function connect(db, ref, onValue) {
     onValue(ref(db, 'expenseCatalog'), snapshot => {
-      catalog = splitCatalog(withStandardCategories(snapshot.val() || {}));
+      catalog = base = withStandardCategories(snapshot.val() || {});
+      window.dispatchEvent(new Event('stock-catalog-ready'));
       render();
       renderAdmin();
     }, () => {
@@ -159,129 +136,125 @@ const expenseCatalog = (() => {
     const category = catalog[categoryId];
     byId('ec-category-title').textContent = category?.name || '';
     if (!category) {
-      items.replaceChildren(node('p', 'Gider kategorisi yok. Yönetici → Gider Menüsü’nden ekleyebilirsin.'));
+      items.replaceChildren(node('p', 'Gider kategorisi yok. Yönetici → Stok Menüsü’nden ekleyebilirsin.'));
       return;
     }
     const products = active(category.products).sort(byName);
     items.replaceChildren(
       ...products.map(([id, product]) =>
-        button(product.name, () => openEntry(categoryId,id), 'ec-button ec-product')),
+        tile(categoryId,id,product)),
       button('Diğer', () => openEntry(categoryId), 'ec-button ec-product ec-product-other')
     );
   }
 
-  function openEntry(category, product) {
-    const entry = catalog[category].products?.[product];
-    draft = {category, product, key:window.FB_PUSH(window.FB_REF(window.FB_DB, 'expenses')).key};
-    byId('ec-entry-form').reset();
-    byId('ec-entry-title').textContent = entry?.name || 'Diğer · ' + catalog[category].name;
-    const name = byId('ec-new-product');
-    name.disabled = !!entry;
-    name.required = !entry;
-    byId('ec-new-product-label').hidden = !!entry;
-    renderUnits(byId('ec-unit'),catalog[category],entry?.unit || 'adet');
-    byId('ec-entry-status').textContent = '';
+  const isMaterial=(g,name='')=>!/^(kira|elektrik|personel|maaş|su faturası|doğalgaz|internet)( |$)/.test(categoryNameKey(name))&&!['standard_operating','standard_equipment'].includes(g.standardKey)&&!['kira','personel','faturalar'].includes(categoryNameKey(g.name));
+  const groups=()=>active(catalog).sort(byName);
+  const products=()=>groups().flatMap(([category,g])=>active(g.products).map(([pid,r])=>({...r,pid,category})));
+  const amount=r=>purchases.quantity(r.name,r.unit);
+  const fmt=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:6});
+  function tile(category,id,r){
+    const b=button(r.name,()=>openEntry(category,id),'ec-button ec-product');
+    if(isMaterial(catalog[category],r.name)){
+      const n=amount(r);
+      const badge=node('small',n==null?'…':fmt(n)+' '+unitLabel(r.unit||'adet'),'qty');
+      badge.dataset.level=n==null?'':!n?'empty':n<=(r.minimum??1)?'low':'ok';
+      b.append(badge);
+    }
+    return b;
+  }
+  function selectGroup(select,id,materialOnly=false){
+    select.replaceChildren(...groups().filter(([,g])=>!materialOnly||isMaterial(g)).map(([k,g])=>new Option(g.name,k)));
+    if(id)select.value=id;
+    else if(materialOnly)select.add(new Option('Kategori seç','',true,true),0);
+  }
+  function fields(){
+    const group=catalog[byId('ec-group').value];
+    const stock=!group||isMaterial(group,byId('ec-new-product').value);
+    byId('ec-current-label').hidden=!stock;
+    byId('ec-current').disabled=!stock;
+    byId('ec-quantity').required=false;
+    if(!draft.product)renderUnits(byId('ec-unit'),group,byId('ec-unit').value||'adet');
     entryTotal();
+  }
+  function openEntry(category,product,after,name='',unit='adet'){
+    if(!purchases.balances()){notify('Stok bilgileri yükleniyor. Tekrar deneyin.');return;}
+    const r=catalog[category]?.products?.[product];
+    const form=byId('ec-entry-form');
+    form.reset();
+    draft={product,after,initial:r?amount(r):0,key:crypto.randomUUID()};
+    byId('ec-entry-title').textContent=r?.name||'Yeni ürün';
+    byId('ec-new-product').value=r?.name||name;
+    byId('ec-new-product').disabled=!!r;
+    byId('ec-new-product-label').hidden=!!r;
+    selectGroup(byId('ec-group'),category,!!after);
+    byId('ec-group').parentElement.hidden=!!r;
+    byId('ec-unit').parentElement.hidden=!!r;
+    byId('ec-entry-close').hidden=!!r;
+    byId('ec-entry').oncancel=e=>{if(r||byId('ec-entry-fields').disabled)e.preventDefault();};
+    renderUnits(byId('ec-unit'),catalog[byId('ec-group').value],r?.unit||unit);
+    byId('ec-current').value=draft.initial;
+    byId('ec-entry-status').textContent='';
+    fields();
     byId('ec-entry').showModal();
-    if (!entry) name.focus();
   }
-
-  function entryTotal() {
-    const quantity = byId('ec-quantity').valueAsNumber;
-    const unitPrice = byId('ec-price').valueAsNumber;
-    const unit = byId('ec-unit').value;
-    const rounded = Math.round(quantity * Math.round(unitPrice * 100));
-    byId('ec-total').textContent = Number.isFinite(rounded) ? money(rounded / 100) : money(0);
-    const unitInfo = units.get(unit) || units.get('adet');
-    const quantityInput = byId('ec-quantity');
-    quantityInput.min = unitInfo.whole ? '1' : '0.001';
-    quantityInput.step = unitInfo.whole ? '1' : '0.001';
-    byId('ec-price-label').textContent = unitInfo.price + ' fiyatı (₺)';
-    return rounded;
+  function entryTotal(){
+    const qty=+byId('ec-quantity').value,total=+byId('ec-price').value;
+    const u=unitLabel(byId('ec-unit').value);
+    byId('ec-current-unit').textContent=byId('ec-incoming-unit').textContent='('+u+')';
+    byId('ec-total').textContent=(byId('ec-current').disabled?'':'Yeni stok '+fmt(+byId('ec-current').value+qty)+' '+u)+
+      (qty?' · '+money(total/qty)+' / '+u:'');
   }
-
-  async function save(event) {
+  function append(patch,{category,name,unit,quantity,total,current,initial,pid,key},ts){
+    const group=catalog[category];
+    if(!group||!name||!unitAllowed(unit,group))throw Error('Ürün, kategori ve birimi kontrol edin.');
+    if(!base[category])patch['expenseCatalog/'+category+'/name']=group.name;
+    if(!pid){
+      if(products().some(r=>consumption.idFor(r.name)===consumption.idFor(name)))throw Error(name+' zaten kayıtlı. Listeden seçin.');
+      pid=consumption.idFor(name);
+      patch['expenseCatalog/'+category+'/products/'+pid]={name,unit};
+    }
+    const trackStock=isMaterial(group,name);
+    const date=todayStr();
+    if(trackStock&&units.get(unit).whole&&unit==='adet'&&!Number.isInteger(current))throw Error('Adet tam sayı olmalı.');
+    if(trackStock&&current!==initial){
+      if(purchases.quantity(name,unit)!==initial)throw Error('Stok değişti. Güncel miktarı kontrol edin.');
+      const m=purchases.measure(unit,current);
+      patch['stockReceipts/'+key]={kind:'Sayım',ts,date,counted:m.qty,cents:0,rows:[{name,unit:m.unit,qty:0,cents:0}]};
+    }
+    if(quantity||total){
+      if(!(quantity>0&&total>0)||units.get(unit).whole&&!Number.isInteger(quantity))throw Error('Miktarı ve toplam tutarı kontrol edin.');
+      patch['expenses/'+key]={id:key,categoryId:category,category:group.name,productId:pid,product:name,
+        quantity,unit,unitPrice:total/quantity,amount:total,date,time:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),ts:ts+1,trackStock};
+    }
+  }
+  async function save(event){
     event.preventDefault();
-    const form = event.currentTarget;
-    const fields = byId('ec-entry-fields');
-    if (fields.disabled || !draft) return;
-    const {category, product, key} = draft;
-    const group = catalog?.[category];
-    const item = group?.products?.[product];
-    const quantity = byId('ec-quantity').valueAsNumber;
-    const unitPrice = byId('ec-price').valueAsNumber;
-    const unit = byId('ec-unit').value;
-    const cents = entryTotal();
-    const status = byId('ec-entry-status');
-    if (!group || group.archived || (product && (!item || item.archived))) {
-      status.textContent = 'Bu ürün katalogdan kaldırıldı.';
-      return;
-    }
-    if (!unitAllowed(unit,group)) {
-      status.textContent = 'Bu kategori için geçerli bir birim seç.';
-      return;
-    }
-    if (units.get(unit).whole && !Number.isInteger(quantity)) {
-      status.textContent = 'Seçilen birim için tam sayı gir.';
-      return;
-    }
-    if (!Number.isSafeInteger(cents) || cents <= 0) {
-      status.textContent = 'Geçerli bir miktar ve fiyat gir.';
-      return;
-    }
-    const typedName = capitalizeName(byId('ec-new-product').value.trim().replace(/\s+/g,' '));
-    if (isStock(item?.name || typedName)) {
-      status.textContent = stockHint;
-      return;
-    }
-    let productId = product;
-    let productName = item?.name;
-    let newProduct;
-    if (!product) {
-      const normalized = categoryNameKey(typedName);
-      if (!normalized || normalized === otherKey || typedName.length > 100) {
-        status.textContent = 'Gider kalemi için bir ürün adı gir.';
-        return;
+    const fieldset=byId('ec-entry-fields');
+    if(fieldset.disabled)return;
+    const name=byId('ec-new-product').value.trim(),unit=byId('ec-unit').value;
+    const category=byId('ec-group').value;
+    const current=+byId('ec-current').value,quantity=+byId('ec-quantity').value,total=+byId('ec-price').value;
+    const status=byId('ec-entry-status');
+    try{
+      const patch={};
+      if(draft.product&&current===draft.initial&&!quantity&&!total){byId('ec-entry').close();return;}
+      if(draft.product&&current!==draft.initial&&purchases.quantity(name,unit)!==draft.initial){
+        draft.initial=purchases.quantity(name,unit);
+        byId('ec-current').value=draft.initial;
+        entryTotal();throw Error('Stok değişti. Güncel miktarı kontrol edin.');
       }
-      const existing = active(group.products).find(([, entry]) => categoryNameKey(entry.name) === normalized);
-      const stableId = 'other_' + Array.from(normalized, char => char.codePointAt(0).toString(36)).join('_');
-      [productId, newProduct] = existing || [stableId,{name:typedName,unit}];
-      if (!existing && group.products?.[productId] && categoryNameKey(group.products[productId].name) !== normalized) {
-        productId = window.FB_PUSH(window.FB_REF(window.FB_DB,'expenseCatalog/' + category + '/products')).key;
-      }
-      productName = newProduct.name;
-      if (existing) newProduct = undefined;
-    }
-    const now = new Date();
-    fields.disabled = true;
-    byId('ec-entry-close').disabled = true;
-    status.textContent = 'Kaydediliyor…';
-    try {
-      const expense = {
-        id:key, categoryId:category, productId, category:group.name, product:productName,
-        quantity, unit, unitPrice, amount:cents / 100, note:form.elements.note.value.trim(),
-        date:todayStr(), time:now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}), ts:now.getTime()
-      };
-      if (newProduct) {
-        await window.FB_UPDATE(window.FB_REF(window.FB_DB), {
-          ['expenses/' + key]:expense,
-          ['expenseCatalog/' + category + '/products/' + productId]:newProduct
-        });
-      } else {
-        await window.FB_SET(window.FB_REF(window.FB_DB, 'expenses/' + key),expense);
-      }
+      append(patch,{...draft,pid:draft.product,category,name,unit,current,quantity,total},Date.now());
+      fieldset.disabled=byId('ec-entry-close').disabled=true;
+      status.textContent='Kaydediliyor…';
+      await FB_UPDATE(FB_REF(FB_DB),patch);
       byId('ec-entry').close();
-      notify('Gider eklendi · ' + money(cents / 100));
-    } catch {
-      status.textContent = 'Gider kaydedilemedi. Tekrar deneyebilirsin.';
-    } finally {
-      fields.disabled = false;
-      byId('ec-entry-close').disabled = false;
-    }
+      draft.after?.(name,consumption.idFor(name));
+    }catch(e){status.textContent=e.message;}
+    finally{fieldset.disabled=byId('ec-entry-close').disabled=false;}
   }
-
   function periodStart(period, now = new Date()) {
     const start = new Date(now);
+    if (period === 'day') return localDateStr(start);
     if (period === 'week') start.setDate(start.getDate() - (start.getDay() + 6) % 7);
     else if (period === 'month') start.setDate(1);
     else start.setMonth(0, 1);
@@ -351,6 +324,7 @@ const expenseCatalog = (() => {
     const chart = byId('ec-pie');
     const legend = byId('ec-legend');
     byId('ec-stats-total').textContent = total ? 'Toplam ' + money(total / 100) : 'Bu dönemde gider kaydı yok.';
+    stockView.report(from,to);
     chart.hidden = !total;
     legend.replaceChildren();
     if (!total) return;
@@ -394,7 +368,6 @@ const expenseCatalog = (() => {
     const field = event.currentTarget.elements.category;
     const name = capitalizeName(field.value.trim());
     if (!catalog || !name || field.disabled) return;
-    if (isStock(name)) { byId('ec-admin-status').textContent=stockHint; return; }
     if (active(catalog).some(([, item]) => item.name.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'))) {
       byId('ec-admin-status').textContent = 'Bu kategori katalogda var.';
       return;
@@ -460,7 +433,6 @@ const expenseCatalog = (() => {
     const name = capitalizeName(field.value.trim());
     const category = catalog?.[id];
     if (!category || category.archived || !name || field.disabled) return;
-    if (isStock(name)) { byId('ec-admin-status').textContent=stockHint; return; }
     if (categoryNameKey(name) === otherKey) {
       byId('ec-admin-status').textContent = 'Diğer kutusu her kategoride hazır.';
       return;
@@ -519,7 +491,6 @@ const expenseCatalog = (() => {
       status.textContent = 'Bu kayıt katalogdan kaldırıldı.';
       return;
     }
-    if (isStock(name)) { status.textContent=stockHint; return; }
     if (!normalized || (product && normalized === otherKey)) {
       status.textContent = 'Farklı bir ad gir.';
       return;
@@ -551,5 +522,5 @@ const expenseCatalog = (() => {
     }
   }
 
-  return {unitLabel,capitalizeName,connect,render,entryTotal,save,openStats,stats,addCategory,renderAdmin,removeCategory,addProduct,editCategory,saveEdit,syncHistoryCategories,escape};
+  return {restore,openEntry,fields,products,groups,isMaterial,selectGroup,append,amount,unitLabel,capitalizeName,connect,render,entryTotal,save,openStats,stats,addCategory,renderAdmin,removeCategory,addProduct,editCategory,saveEdit,syncHistoryCategories,escape};
 })();

@@ -120,6 +120,7 @@ watchOrders(query(ref(db, 'orders'), orderByChild('date'), startAt(_liveCutoffSt
     window._orders = list;
     rebuildSales();
     window.runSeasonMigration?.();
+    if(window._expenses?.length||window._stockPayments?.length)ensureStatsData();
     scheduleLiveOrderRender();
   },
   changed(order, removed, previous) {
@@ -169,6 +170,7 @@ expenseCatalog.connect(db, ref, onValue);
 
 // Expenses
 purchases.listen(db,ref,onValue,()=>{
+  if(window._orders && (window._expenses?.length||window._stockPayments?.length))ensureStatsData();
   expenseCatalog.stats();
   renderExpenseHistory();
 });
@@ -1158,6 +1160,7 @@ window.registerDevice = async function() {
 <link rel="stylesheet" href="./stock.css">
 <script src="./stock.js"></script>
 <script defer src="./recipes.js"></script>
+<script defer src="./receipt.js"></script>
 </head>
 <body>
 
@@ -1227,15 +1230,22 @@ window.registerDevice = async function() {
     <!-- GİDERLER -->
     <div class="screen" id="screen-expenses">
       <div class="ec-heading">
-        <h2>Giderler</h2>
-        <button class="stock-hdr-btn ec-button" onclick="expenseCatalog.openStats()">Gider istatistikleri</button>
+        <h2>Stok</h2>
+        <button class="ec-button" onclick="openStockPopup()">🍦 Dondurma</button>
       </div>
+      <nav id="stock-tools" aria-label="Stok takibi">
+        <button onclick="document.getElementById('camera').click()">📷 Fiş tara</button>
+        <button onclick="document.getElementById('photo').click()">Galeriden seç</button>
+        <input hidden type="file" id="camera" accept="image/*" capture="environment" onchange="receipt.scan(this)">
+        <input hidden type="file" id="photo" accept="image/*" onchange="receipt.scan(this)">
+        <button onclick="openStockPopup('low')">Azalanlar <b id="low-count"></b></button>
+        <button onclick="recipes.open()">Reçeteler</button>
+      </nav>
       <div class="sale-catalog">
         <nav class="cat-scroll" id="ec-categories" aria-label="Gider kategorileri">Yükleniyor…</nav>
         <div class="products-scroll sale-products">
           <h3 id="ec-category-title"></h3>
           <div id="ec-products" class="ec-products"></div>
-          <button class="ec-button" style="margin-top:14px" onclick="openStockPopup();stockView.show(4)">Malzeme alımı → Stok girişi</button>
         </div>
       </div>
     </div>
@@ -1269,7 +1279,6 @@ window.registerDevice = async function() {
             <h2>&#128202; İstatistikler</h2>
             <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
               <button class="stock-hdr-btn" onclick="expenseCatalog.openStats()">Giderler</button>
-              <button class="stock-hdr-btn" onclick="openStockPopup()">🍦 Stok</button>
               <div class="print-wrap" id="print-wrap">
                 <button class="export-btn" onclick="togglePrintMenu(event)">🖨️ Yazdır ▾</button>
                 <div class="print-dropdown" id="print-dropdown">
@@ -1328,11 +1337,7 @@ window.registerDevice = async function() {
         <span class="nav-label">Bekleyenler</span>
         <span id="pending-badge" style="display:none;position:absolute;top:4px;right:calc(50% - 28px);background:#FF3B30;color:white;border-radius:8px;font-size:9px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center"></span>
       </button>
-      <button class="nav-item" id="nav-stock" onclick="openStockPopup()"><span class="nav-icon">📦</span><span class="nav-label">Stok</span></button>
-      <button class="nav-item" onclick="switchTab('expenses',this)">
-        <span class="nav-icon">💸</span>
-        <span class="nav-label">Giderler</span>
-      </button>
+      <button class="nav-item" id="nav-stock" onclick="switchTab('expenses',this)"><span class="nav-icon">📦</span><span class="nav-label">Stok <b id="stock-count"></b></span></button>
       <button class="nav-item" id="nav-btn-chart" onclick="switchTab('chart',this)">
         <span class="nav-icon">📊</span>
         <span class="nav-label">İstatistik</span>
@@ -1565,9 +1570,8 @@ window.registerDevice = async function() {
 
   <section id="stock-overlay" aria-label="Stok yönetimi">
     <div id="stock-scroll">
-      <div id="stock-heading"><button aria-label="Geri" onclick="stockView.back()">← <i>Aşina</i></button><b id="stock-person"></b></div>
+      <div id="stock-heading"><button aria-label="Geri" onclick="closeStockPopup()">← Stok</button><b id="stock-person"></b></div>
       <div id="stock-body"></div>
-      <div id="supply" hidden></div>
       <div id="ice-section" hidden>
         <h2>Dondurma stoku</h2>
         <div class="spk-row" onclick="openSpkOverlay()" style="cursor:pointer">
@@ -1578,7 +1582,6 @@ window.registerDevice = async function() {
       </div>
       <div id="stock-popup-body" hidden></div>
     </div>
-    <nav id="stock-tabs" aria-label="Stok sekmeleri"></nav>
   </section>
 
   <!-- KATEGORİ DETAY POPUP -->
@@ -2044,7 +2047,7 @@ function switchTab(name, btn) {
   }
   if (name === 'sale')     renderSale();
   if (name === 'orders')   renderOrdersScreen();
-  if (name === 'expenses') expenseCatalog.render();
+  if (name === 'expenses') ensureStatsData();
 }
 
 // ============= SALE SCREEN =============
@@ -2433,10 +2436,9 @@ async function confirmSpk() {
   }
 }
 
-function openStockPopup() {
+function openStockPopup(page="ice") {
   ensureStatsData();
-  purchases.open();
-  stockView.show(0);
+  stockView.show(page);
   renderStockPopup();
   document.getElementById('stock-overlay').classList.add('open');
 }
@@ -4596,14 +4598,13 @@ window.showOrderNotif = function(order) {
   <form id="ec-entry-form" onsubmit="expenseCatalog.save(event)" oninput="expenseCatalog.entryTotal()">
     <fieldset id="ec-entry-fields">
       <label id="ec-new-product-label" hidden for="ec-new-product">Ürün adı<input id="ec-new-product" data-personalized-name autocapitalize="words" maxlength="100" disabled></label>
-      <div class="ec-fields">
-        <label for="ec-quantity">Miktar<input id="ec-quantity" type="number" inputmode="decimal" min="0.001" step="0.001" required autofocus></label>
-        <label for="ec-unit">Birim<select id="ec-unit" required><option value="adet">Adet</option><option value="kg">Kg</option></select></label>
-      </div>
-      <label for="ec-price"><span id="ec-price-label">Birim fiyat (₺)</span><input id="ec-price" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
-      <label for="ec-note">Not (isteğe bağlı)<input id="ec-note" name="note" maxlength="200"></label>
-      <div class="ec-total">Toplam <output id="ec-total"></output></div>
-      <button class="ec-button ec-primary">Ekle</button>
+      <label>Kategori<select id="ec-group" onchange="expenseCatalog.fields()"></select></label>
+      <label>Birim<select id="ec-unit" required></select></label>
+      <label id="ec-current-label">Mevcut stok <span id="ec-current-unit"></span><input id="ec-current" type="number" inputmode="decimal" min="0" step="any" required></label>
+      <label>Yeni alınan miktar <span id="ec-incoming-unit"></span><input id="ec-quantity" type="number" inputmode="decimal" min="0" step="0.001"></label>
+      <label>Toplam alış tutarı (₺)<input id="ec-price" type="number" inputmode="decimal" min="0" step="0.01"></label>
+      <div class="ec-total"><output id="ec-total"></output></div>
+      <button class="ec-button ec-primary">Kaydet</button>
     </fieldset>
     <p id="ec-entry-status" role="status"></p>
   </form>
@@ -4617,7 +4618,7 @@ window.showOrderNotif = function(order) {
   <div class="ec-stats-body">
     <div class="ec-fields">
       <label for="ec-period">Dönem<select id="ec-period" onchange="expenseCatalog.stats()">
-        <option value="week">Bu hafta</option><option value="month">Bu ay</option><option value="year">Bu yıl</option>
+        <option value="day">Bugün</option><option value="week" selected>Bu hafta</option><option value="month">Bu ay</option><option value="year">Bu yıl</option>
       </select></label>
       <label for="ec-mode">Dağılım<select id="ec-mode" onchange="expenseCatalog.stats()">
         <option value="category">Kategori bazında</option><option value="product">Ürün bazında</option>
@@ -4627,7 +4628,7 @@ window.showOrderNotif = function(order) {
     <p id="ec-stats-total" role="status"></p>
     <div id="ec-pie" aria-hidden="true" hidden></div>
     <ul id="ec-legend" aria-label="Tutar ve paylar"></ul>
-    <details id="ec-history"><summary>Gider kayıtları</summary>
+    <div id="stock-report"></div><details id="ec-history"><summary>Gider kayıtları</summary>
       <div class="exp-filter-row">
           <select class="exp-filter-sel" id="exp-filter-cat" onchange="renderExpenseHistory()">
             <option value="">Tüm Kategoriler</option>

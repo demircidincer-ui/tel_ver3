@@ -30,7 +30,7 @@ if not local:
         'database':{'rules':'database.rules.json'}})
     rule = f"auth != null && auth.uid === '{uid}'"
     write(out/'database.rules.json', {'rules':{'.read':rule,'.write':rule,'orders':{'.indexOn':['date']}}})
-for file in ['consumption.js','recipes.js','recipe-drafts.json','stock.js','stock.css','stock-art.png']:
+for file in ['consumption.js','recipes.js','recipe-drafts.json','stock.js','stock.css','receipt.js']:
     shutil.copy(file,web)
 for name in ['purchases','staff','order-queue','order-merge','live-orders','table-bill','payments','expense-catalog']:
     shutil.copy(name+'.js',web)
