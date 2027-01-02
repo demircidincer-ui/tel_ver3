@@ -2,7 +2,7 @@ const recipes=(()=>{
   const el=id=>document.getElementById(id);
   const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   const lower=s=>s.toLocaleLowerCase('tr');
-  let defaults,dbRef,saved,current,revision;
+  let templates,defaults,dbRef,saved,current,revision;
   const dialog=document.createElement('dialog');
   dialog.id='recipes';
   dialog.innerHTML=`<style>
@@ -109,6 +109,7 @@ const recipes=(()=>{
         link.add(new Option('Stok · '+c.name,c.materialId));
     }
     if(materialId&&!cards.has(materialId))link.add(new Option('Kayıtlı bağlantı · '+name,materialId));
+    link.add(new Option('Diğer · Yeni ürün','new'));
     row.append(link);
     const mark=()=>{
       const water=preparationWater(row.children[0].value);
@@ -118,11 +119,20 @@ const recipes=(()=>{
     const initial=materialId||consumption.idFor(name);
     if([...link.options].some(o=>o.value===initial))link.value=initial;
     link.onchange=()=>{
+      if(link.value==='new'){
+        link.value='';
+        const u=row.children[2].value;
+        expenseCatalog.openEntry(null,null,(name,id)=>{
+          if(![...link.options].some(o=>o.value===id))link.add(new Option('Stok · '+name,id));
+          row.children[0].value=name;link.value=id;link.onchange();
+        },row.children[0].value,({ml:'litre',L:'litre',g:'kg',kg:'kg'})[u]||'adet');
+        return;
+      }
       const c=cards.get(link.value);
       if(c){
         if(!row.children[0].value.trim())row.children[0].value=c.name;
         if(!c.units.some(u=>consumption.compatible(u,row.children[2].value)))
-          row.children[2].value=c.units.find(u=>['g','kg','ml','L','adet'].includes(u));
+          {row.children[2].value=c.units.find(u=>['g','kg','ml','L','adet'].includes(u));row.children[1].value='';}
       }
       mark();
     };
@@ -144,6 +154,7 @@ const recipes=(()=>{
     el('rc-note').textContent=r.note||'Bir porsiyon · Tahmini miktarları doğrulayın.';
     el('rc-lines').replaceChildren();
     v.rows.forEach(line);
+    if(!v.rows.length)line([]);
     el('rc-memo').value=v.memo||'';
     el('rc-ok').checked=!!v.checked;
     el('rc-index').hidden=true;el('rc-form').hidden=false;
@@ -201,7 +212,11 @@ const recipes=(()=>{
     try{
       if(FB_DB.app.options.projectId!=='asina-pos')throw Error();
       dbRef='recipeDrafts/v1';
-      defaults??=await (await fetch('./recipe-drafts.json')).json();
+      templates??=await (await fetch('./recipe-drafts.json')).json();
+      defaults=window._menu?.length?window._menu.map(({id,name,cat})=>{
+        const match=templates.find(r=>r.id===id&&r.name===name);
+        return {...match,id,name,cat:cat||'Diğer',rows:match?.rows||[],note:match?.note||''};
+      }):templates;
       saved=(await FB_GET(FB_REF(FB_DB,dbRef))).val()||{};
       el('rc-cat').replaceChildren(new Option('Tüm kategoriler',''),...[...new Set(defaults.map(r=>r.cat))].sort((a,b)=>a.localeCompare(b,'tr')).map(c=>new Option(c,c)));
       el('rc-search').value=el('rc-state').value='';
