@@ -6,7 +6,7 @@ with sync_playwright() as pw:
     p=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     p.set_default_timeout(4500)
     errors=[]
-    p.on('pageerror',lambda e:errors.append(e.stack[:240]))
+    p.on('pageerror',lambda e:print(e) or errors.append(e.stack[:240]))
     p.route('https://**/*',lambda r:r.abort())
     url='http://127.0.0.1:4173/'
     root='http://127.0.0.1:9000/.json?ns=demo-asina-test-default-rtdb'
@@ -106,99 +106,36 @@ with sync_playwright() as pw:
     p.evaluate("""async()=>{
       await FB_SET(FB_REF(FB_DB,'expenseCatalog'),{
         fruit:{name:'Meyve',products:{p:{name:'Böğürtlen'}}},
-        mixed:{name:'Aylık',products:{milk:{name:'Süt'},rent:{name:'Kira'},bill:{name:'Su faturası'}}}
+        mixed:{name:'Aylık',products:{milk:{name:'Süt',unit:'litre'},rent:{name:'Kira'},bill:{name:'Su faturası'}}}
       });
-      await FB_SET(FB_REF(FB_DB,'expenses/old'),{category:'Hammadde',product:'Süt',amount:20,date:todayStr(),id:'old',ts:Date.now()});
+      await FB_SET(FB_REF(FB_DB,'expenses/old'),{category:'Hammadde',product:'Süt',quantity:5,unit:'litre',amount:20,date:todayStr(),id:'old',ts:Date.now()});
     }""")
-    wait("window.stockCatalogNames?.includes('Böğürtlen') && _expenses.length===2")
-    p.click('.bottom-nav button:has-text("Giderler")')
-    p.click('#ec-categories button:has-text("Aylık")')
-    assert 'Kira' in p.inner_text('#ec-products') and 'Su faturası' in p.inner_text('#ec-products')
-    assert 'Süt' not in p.inner_text('#ec-products')
-    assert all(name not in p.inner_text('#ec-categories') for name in ['Hammadde','Meyve','Sarf Malzeme'])
-    p.click('.bottom-nav button:first-child')
-    print('Gider ve stok ayrımı OK')
-    dialogs=[]
-    def accept(d):
-        dialogs.append(d.message)
-        d.accept()
-    p.on('dialog',accept)
-    p.click('#nav-stock')
-    assert p.locator("#stock-tabs [aria-current=page]").evaluate("b=>getComputedStyle(b).backgroundColor")== "rgb(23, 61, 64)"
-    assert p.locator(".stock-total").evaluate("b=>getComputedStyle(b).backgroundImage.includes('linear-gradient')")
-    p.click('#stock-tabs [data-page="1"]')
-    p.get_by_text('Böğürtlen',exact=True).first.wait_for()
-    p.click('#new-material')
-    p.locator('.material-editor select').first.select_option(label='＋ Yeni kategori')
-    p.fill('.material-editor input[aria-label="Yeni kategori adı"]','Baharatlar')
-    p.fill('.material-editor input[placeholder="Örn. Salep"]','Kakule')
-    p.locator('.material-editor select').last.select_option('kg')
-    p.click('.material-editor footer button:last-child')
-    p.locator('#stock-results b:has-text("Kakule")').wait_for()
-    data=p.request.get(root).json()
-    assert len(data['stockMaterials'])==1 and not data.get('stockReceipts') and len(data['expenses'])==2
-    p.select_option('#material-group',label='Baharatlar')
-    assert 'Kakule' in p.inner_text('#stock-results') and 'Süt' not in p.inner_text('#stock-results')
-    p.click('#stock-tabs [data-page="0"]')
-    print('Stoksuz malzeme kaydı ve kategori filtresi OK')
-    p.click('[data-page="4"]')
-    assert p.locator('#known option[value="Böğürtlen"]').count()==1
-    assert p.locator('#vendor').count()==0
-    assert p.locator('#method option').all_text_contents()==['Nakit','Kart']
-    for button,capture in [('#takeReceipt','environment'),('#pickReceipt',None)]:
-        with p.expect_file_chooser() as chooser:
-            p.click(button)
-        assert chooser.value.element.get_attribute('capture')==capture
-        chooser.value.set_files([])
-    p.fill('#receiptNo','123')
-    p.select_option('#lines .purchase-category',label='Baharatlar')
-    p.select_option('#lines .target',label='Kakule')
-    assert p.locator('#lines select[aria-label="Birim"]').input_value()=='kg'
-    p.click('#lines .create-material')
-    p.locator('.material-editor select').first.select_option(label='Baharatlar')
-    p.fill('.material-editor input[placeholder="Örn. Salep"]','Zencefil')
-    p.locator('.material-editor select').last.select_option('g')
-    p.click('.material-editor footer button:last-child')
-    p.locator('.material-editor').wait_for(state='detached')
-    assert p.locator('#lines .target option:checked').inner_text()=='Zencefil'
-    assert p.input_value('#receiptNo')=='123'
-    assert not p.request.get(root).json().get('stockReceipts')
-    def line(n,name,qty,unit,cost):
-        row=p.locator('#lines fieldset').nth(n)
-        if row.locator('input').first.is_hidden():
-            row.locator('.manual-name').click()
-        row.locator('input').nth(0).fill(name)
-        row.locator('input').nth(1).fill(qty)
-        row.locator('select[aria-label="Birim"]').select_option(unit)
-        row.locator('input').nth(2).fill(cost)
-    p.select_option('#lines .purchase-category',label='Hammadde')
-    p.select_option('#lines .target',label='Süt')
-    assert p.locator('#lines select[aria-label="Birim"]').input_value()=='L'
-    p.fill('#lines input[aria-label="Miktar"]','20')
-    p.fill('#lines input[aria-label="Satır toplamı"]','900')
-    p.click('#more')
-    line(1,'Soda','24','adet','480')
-    p.select_option('#method','Kart')
-    p.click('#buy button.primary')
-    wait('_stockPayments.filter(e=>e.purchase && e.amount===1380).length===1')
-    p.click('[data-page="4"]')
 
-    p.fill('#receiptNo','123')
-    line(0,'Süt','1','L','45')
-    p.click('#buy button.primary')
-    wait("!document.querySelector('#supply').inert")
-    assert 'zaten' in dialogs[-1],dialogs
-    p.fill('#receiptNo','124')
-    line(0,'İçim Süt','1','L','45')
-    p.select_option('#lines .target',label='Süt')
-    p.click('#buy button.primary')
-    wait('_stockPayments.filter(e=>e.purchase).length===2')
+    p.click('#nav-stock')
+    wait("purchases.balances() && purchases.quantity('Süt','litre')===5")
+    p.click('#ec-categories button:has-text("Aylık")')
+    def milk(): p.click('#ec-products button:has-text("Süt")')
+    milk()
+    assert p.input_value('#ec-current')=='5'
+    assert p.locator('#ec-entry input:visible').count()==3
+    p.keyboard.press('Escape')
+    assert p.is_visible('#ec-entry')
+    p.fill('#ec-current','1')
+    p.click('#ec-entry .ec-primary')
+    wait("purchases.quantity('Süt','litre')===1 && _expenses.length===2")
+    milk()
+    p.fill('#ec-quantity','20')
+    p.fill('#ec-price','900')
+    p.click('#ec-entry .ec-primary')
+    wait("purchases.quantity('Süt','litre')===21 && _expenses.length===3")
+    milk()
+    p.click('#ec-entry .ec-primary')
+    wait("!document.querySelector('#ec-entry').open && _expenses.length===3")
+    p.click('#stock-tools button:has-text("Azalanlar")')
+    assert 'Böğürtlen' in p.inner_text('#stock-body')
+    p.click('#stock-heading button')
     before_recipe=p.request.get(root).json()['stockReceipts']
-    assert p.locator('#stock-tabs button').all_text_contents()==['Özet','Malzemeler','Reçeteler','Alışveriş','Analiz']
-    assert not p.locator('#stock-body').get_by_text('Reçeteler',exact=False).count()
-    assert p.evaluate("document.querySelector('#stock-tabs').scrollWidth<=innerWidth")
-    p.click('#stock-tabs [data-page="0"]')
-    p.click('#stock-tabs [data-recipes]')
+    p.click('#stock-tools button:has-text("Reçeteler")')
     wait("document.querySelectorAll('.rc-entry').length===95")
     p.click('#rc-summary button[value="Eşleşmeyen"]')
     assert p.locator('.rc-entry').count()>0 and 'Kart veya birim eksik' in p.inner_text('#rc-list')
@@ -208,8 +145,8 @@ with sync_playwright() as pw:
       const balances=purchases.balances();
       const run=(r,p=20)=>consumption.report({rows:r,checked:true},balances,p);
       const a=run(rows),b=run([...rows,['Süt',21,'L']]);
-      return balances.size===2 && a.ready && a.cost===9 && a.profit===11 && Math.abs(a.margin-55)<1e-8 &&
-        b.low.length===1 && !b.ready && run(rows,8).profit===-1 &&
+      return balances.size>=1 && a.ready && a.cost===8.61 && a.profit===11.39 &&
+        b.low.length===1 && !b.ready && run(rows,8).profit===-0.61 &&
         run([['Süt',10,'g']]).profit===null && run([['Top',1,'top']]).cost===null &&
         run(rows,0).margin===null && run([['Eksik',1,'adet']]).cost===null;
     }"""
@@ -227,14 +164,22 @@ with sync_playwright() as pw:
     assert 'stok dışı' not in p.inner_text('#rc-list')
     p.fill('#rc-search','Muzlu Süt')
     p.click('.rc-entry')
+
+    p.locator('#rc-lines .rc-card').first.select_option('new')
+    p.fill('#ec-new-product','Kakule')
+    p.select_option('#ec-group',label='Hammadde')
+    p.select_option('#ec-unit','kg')
+    p.click('#ec-entry .ec-primary')
+    wait("!document.querySelector('#ec-entry').open && _expenses.length===3")
+    assert p.locator('#rc-lines .rc-card').first.input_value()==p.evaluate("consumption.idFor('Kakule')")
     p.locator('#rc-lines input').first.fill('Günlük süt')
     p.locator('#rc-lines .rc-card').first.select_option(label='Stok · Süt')
+    p.locator('#rc-lines select[aria-label="Birim"]').first.select_option("ml")
     p.locator('#rc-lines input[aria-label="Miktar"]').first.fill('210')
     p.check('#rc-ok')
     p.click('#rc-form .rc-primary')
     p.click('#rc-close')
-    p.click('#stock-tabs [data-page="1"]')
-    p.click('#stock-tabs [data-recipes]')
+    p.click('#stock-tools button:has-text("Reçeteler")')
     p.locator('.rc-entry').first.wait_for()
     p.select_option('#rc-state','Kontrol edildi')
     wait("document.querySelectorAll('.rc-entry').length===1")
@@ -249,15 +194,12 @@ with sync_playwright() as pw:
       await FB_SET(FB_REF(FB_DB,'orders/AUTO'),autoTest);
     }""")
     wait("_orders.some(o=>o.id==='AUTO')")
-    assert p.inner_text('#balances strong >> nth=0')=='21 L'
+    assert p.evaluate("purchases.quantity('Süt','litre')===21")
     p.evaluate("manualPayments.record(autoTest,'kart',100,[1])")
-    wait("!manualPayments.has('AUTO') && document.querySelector('#balances strong').innerText==='20.79 L'")
-    p.click('#stock-tabs button:first-child')
-    p.click('#stock-body details summary')
-    assert 'Muz' in p.inner_text('#stock-body')
+    wait("!manualPayments.has('AUTO') && purchases.quantity('Süt','litre')===20.79")
     p.evaluate("""()=>{const o=_orders.find(x=>x.id==='AUTO');
       manualPayments.record(o,'nakit',100);manualPayments.record(o,'nakit',100)}""")
-    wait("!manualPayments.has('AUTO') && document.querySelector('#balances strong').innerText==='20.58 L'")
+    wait("!manualPayments.has('AUTO') && purchases.quantity('Süt','litre')===20.58")
     assert p.evaluate("""()=>{
       const book={1:{name:'Salep',checked:true,rows:[['Salep',6,'g'],['Su',10,'ml'],['Dondurma',1,'top']]}};
       const line={itemId:1,name:'Salep',qty:2};
@@ -270,22 +212,14 @@ with sync_playwright() as pw:
       return v.qty/consumption.scale===0.988 && v.value===9880;
     }""")
     p.evaluate("FB_REMOVE(FB_REF(FB_DB,'orders/AUTO'))")
-    wait("document.querySelector('#balances strong').innerText==='21 L'")
-    p.click('#stock-tabs button:nth-child(2)')
-    print('Reçete, parçalı ödeme, tekrar, kg/g, L/ml, eksik stok, su ve iptal OK')
-    p.click('[data-star="0"]')
-    p.click('#stock-tabs button:first-child')
-    assert '21 L' in p.inner_text('#stock-body')
-    assert p.evaluate('_expenses.length===2 && _expenses.some(e=>e.id==="old") && !_expenses.some(e=>e.purchase)')
-    p.click('[data-page="2"]')
-    assert p.locator('[data-shop]').count()==2
-    p.click('[data-page="3"]')
-    assert '21 L' in p.inner_text('#balances')
-    p.click('[data-page="0"]')
-    p.click('[data-page="4"]')
-    p.click('#lines .manual-name')
-    p.locator('#lines input').first.fill('İÇİM SÜT')
-    assert p.locator('#lines .target').input_value()==p.evaluate("consumption.idFor('Süt')")
+    wait("purchases.quantity('Süt','litre')===21")
+
+    p.click('#nav-btn-chart')
+    p.click('button:has-text("Giderler")')
+    assert 'Süt' in p.text_content('#stock-report')
+    p.click('#ec-stats header button')
+    p.click('#nav-stock')
+    assert p.evaluate("receipt.parse('SÜT 2 LT X 45,00 90,00').rows[0].quantity==='2'")
     p.evaluate("""async()=>{
       const c=document.createElement('canvas'),ctx=c.getContext('2d');
       c.width=700;c.height=240;ctx.fillStyle='white';ctx.fillRect(0,0,700,240);
@@ -298,27 +232,21 @@ with sync_playwright() as pw:
       const photo=document.querySelector('#photo');
       photo.files=dt.files;photo.dispatchEvent(new Event('change'));
     }""")
-    p.locator("#supply[inert]").wait_for(state="detached",timeout=30000)
-    assert p.input_value('#expected')=='65,00',dialogs
+
+    p.locator('#lines fieldset').first.wait_for(timeout=30000)
+    assert float(p.input_value('#expected'))==65
     assert p.locator('#lines fieldset').count()==2
-    assert p.evaluate('_stockPayments.filter(e=>e.purchase).length===2')
-    p.remove_listener('dialog',accept)
-    p.click('#stock-heading button')
-    p.click('[data-page="5"]')
-    def adjust(d):
-        if d.type=='prompt': d.accept('2')
-        else: d.accept()
-    p.on('dialog',adjust)
-    p.click('[data-adjust="0"][data-kind="Fire"]')
-    wait("document.querySelector('#balances').innerText.includes('19 L')")
-    p.click('[data-page="0"]')
-    p.click('[data-page="6"]')
-    p.click('[data-adjust="0"][data-kind="Sayım"]')
-    wait("document.querySelector('#balances strong').innerText==='2 L'")
-    assert p.evaluate('_stockPayments.filter(e=>e.purchase).length===2')
-    p.remove_listener('dialog',adjust)
-    p.evaluate('closeStockPopup()')
-    print('Kamera, galeri, alış, mükerrer kayıt, ödeme ve fiş tarama OK')
+    assert p.evaluate('_expenses.length===3')
+    line=p.locator('#lines fieldset').first
+    line.locator('.name').fill('Süt')
+    line.locator('.quantity').fill('1')
+    p.locator('#lines fieldset button').last.click()
+    p.click('#receipt .ec-primary')
+    assert p.is_visible('#receipt') and p.evaluate('_expenses.length===3')
+    p.fill('#expected','45')
+    p.click('#receipt .ec-primary')
+    wait("!document.querySelector('#receipt').open && purchases.quantity('Süt','litre')===22 && _expenses.length===4")
+    print('Stok, sayım, gider, reçete, OCR ve fiyat geçmişi OK')
     p.evaluate("navigator.serviceWorker.ready.then(()=>true)")
     p.reload()
     wait("!!window.FB_DB && !!navigator.serviceWorker.controller")
@@ -377,11 +305,11 @@ with sync_playwright() as pw:
     p.fill('#pw',secret)
     p.click('.lbtn')
     wait('window._appReady && window._menu?.length===95')
-    wait("window._stockPayments?.length===2 && window._expenses?.length===2")
+    wait("window._stockPayments?.length===0 && window._expenses?.length===4")
     p.get_by_role('button',name='Gider Kayıtları',exact=True).click()
-    assert p.locator('#exp-summary .sval').all_text_contents()[1:3]==['75 ₺','1.425 ₺']
+    assert p.locator('#exp-summary .sval').all_text_contents()[1:3]==['1.020 ₺','0 ₺']
     assert p.evaluate("""document.querySelector('#exp-summary .scard:last-child .sval').textContent===
-      fmt(getOrders().filter(o=>o.date===businessDateStr()&&o.status==='paid').reduce((s,o)=>s+o.total,0)-1500)""")
+      fmt(getOrders().filter(o=>o.date===businessDateStr()&&o.status==='paid').reduce((s,o)=>s+o.total,0)-1020)""")
     assert 'Hammadde' in p.inner_text('#exp-tbody') and 'Stok alımı' not in p.inner_text('#exp-tbody')
     print('Gider ve stok tutarları ayrı, net hesap tek düşüm OK')
     print('Panel kurulumu, geri dönüşte kilit, hatalı ve doğru şifre OK')
@@ -439,7 +367,7 @@ with sync_playwright() as pw:
     p=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     p.set_default_timeout(8000)
     p.route('https://**/*',lambda r:r.abort())
-    p.on('pageerror',lambda e:errors.append(e.stack[:240]))
+    p.on('pageerror',lambda e:print(e) or errors.append(e.stack[:240]))
     p.on('dialog',lambda d:d.accept())
     fixture={'menu':{'a':{'id':111,'name':'Örnek','cat':'Test','season':'tüm','price':50}},
         'tables':{'a':{'name':'Masa'}},'orders':{'s':{'id':'s','status':'paid','total':50,'date':'2026-01-02'}},

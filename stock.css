@@ -6,51 +6,25 @@
 #stock-heading{display:flex;align-items:center;position:relative;margin-bottom:6px}
 #stock-heading button,#stock-body button,#stock-tabs button{background:none;border:none;color:inherit;font:inherit;cursor:pointer}
 #stock-heading button{font:bold 24px Georgia,serif;min-height:42px}
-#stock-heading i{border-bottom:2px solid #d39c56;border-radius:32%}
-#stock-person{position:absolute;left:50%;transform:translateX(-50%);max-width:39%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stock-scroll h1{font:700 28px/1.2 Georgia,serif;margin:6px 0 12px}
-#stock-scroll h2{font:bold 20px Georgia,serif;margin:16px 0 4px}
-#stock-body p,#stock-body small{display:block;margin:12px 0}
-.stock-total{position:relative;isolation:isolate;background:linear-gradient(120deg,#173d40,#246265);color:white;overflow:hidden;border-radius:16px;padding:15px 17px}
-.stock-total:before{position:absolute;content:'';right:0;top:0;width:43%;height:100%;background:url(stock-art.png) 96% 14.1%/auto 817% no-repeat;mask-image:linear-gradient(90deg,transparent,#000 30%);mix-blend-mode:luminosity;opacity:.7;z-index:-1}
-.stock-total strong{display:block;font:bold clamp(26px,8.2vw,32px) Arial,sans-serif;margin:4px 0}
-#stock-body .stock-total small{margin:0;font-size:11px}
-.stock-actions{display:flex;gap:6px;margin:12px 0}
-#stock-body .stock-actions button,#stock-body .hint,#stock-body [data-adjust],#stock-body input{border:1px solid #e0e6e4;background:white;box-shadow:0 2px 4px #173d4007;border-radius:13px;padding:10px 2px;font-size:14px;font-weight:650;flex:1;min-height:44px}
-#stock-body .hint,#stock-body input{width:100%;margin:6px 0;padding:10px}
-#stock-body input{font:16px system-ui;background:white}
-#stock-body .stock-actions button[aria-pressed=true],#stock-body button:active{background:#173d40;color:white}
-#stock-overlay svg{width:25px;height:25px;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none;display:block;margin:0 auto 4px}
-.material,.material button[data-item]{display:flex;align-items:center;gap:9px;text-align:left;min-height:67px;min-width:0}
-.material{border:1px solid #e0e6e4;background:white;border-radius:13px;color:#173d40;box-shadow:0 2px 4px #173d4007;margin:6px 0;padding:0 7px;overflow-wrap:anywhere}
-.material button[data-item],.material span:not(.picture){flex:1;overflow-wrap:anywhere}
-.material b{display:block;font-weight:680}
-.material em{background:#e0f1ec;color:#176450;border-radius:9px;padding:5px;font:bold 13px system-ui}
-.material .warn{background:#fff0da;color:#9b4e09}
-.material .out{background:#ffebe8;color:#a72e1d}
-#stock-body .material button[data-star]{color:#cc8106;font-size:25px;min-width:40px;min-height:48px}
-#stock-body .material input{width:74px}
-#stock-body [data-adjust]{flex:none;padding:6px}
-#stock-body meter{display:block;width:100%;height:14px;accent-color:#277b73}
-#stock-body meter::-webkit-meter-bar{border:none;background:#e9eeec}
-#stock-body meter::-webkit-meter-optimum-value{background:#277b73;border-radius:6px}
-#stock-body .low::-webkit-meter-optimum-value{background:#e58c09}
-.picture{width:60px;height:60px;flex:none;display:grid;place-items:center;background: url(stock-art.png) no-repeat;background-size:337px auto;mask-image:radial-gradient(ellipse,#000 59%,transparent 73%)}
-.picture:has(svg){background:none}
-.picture.cone{background-position:-7px -290px}
-.picture.milk{background-position:-8px -353px}
-.picture.beans{background-position:-8px -415px}
-.picture.soda{background-position:-8px -520px}
-.picture.ice{background-position:-8px -582px}
-#stock-tabs{display:flex;border-top:1px solid #d5deda;background:white;gap:2px;padding:7px 5px max(5px,env(safe-area-inset-bottom))}
-#stock-tabs button{flex:1;min-height:44px;color:#536769;font:600 clamp(10px,3.1vw,14px) Arial,sans-serif;padding:4px 0}
-#stock-tabs button[aria-current=page]{background:#173d40;color:white;border-radius:12px}
-@media(max-width:365px){#stock-heading button{font-size:21px}.material{gap:4px}}
-#stock-body #new-material,.material-editor footer button:last-child{background:#173d40;color:white}
-#material-group,.material-editor :is(input,select,button){width:100%;min-width:0;border:1px solid #d5deda;background:white;color:#173d40;font:16px system-ui;border-radius:12px;padding:10px;min-height:44px}
-.material-editor{margin:auto;padding:20px;width:min(92%,420px);border:none;border-radius:18px;color:#173d40;background:#f3f2ee}
-.material-editor::backdrop{background:#102c30aa}
-.material-editor label,.material-editor p{display:block;margin:12px 0;font:14px system-ui}
-.material-editor footer{display:flex;gap:8px;margin-top:12px}
-.material-editor [role=alert]{color:#a63518}
-#stock-body .edit-material{font-size:13px;min-height:44px;color:#206b67}
+#stock-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 14px 12px}
+#stock-tools button{background:white;border:1px solid var(--border);border-radius:13px;color:var(--purple);font:inherit;font-weight:700;font-size:14px;min-height:44px}
+#low-count:not(:empty){background:#ffe4d6;color:#923613;border-radius:12px;padding:2px 7px}
+#ec-entry .track{display:flex;align-items:center;gap:9px;margin-top:10px}
+#ec-entry #ec-track{width:20px;height:20px;accent-color:var(--purple)}
+#stock-body p{margin:12px 0 20px;line-height:1.45;color:#506767}
+.balance-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:white;border-radius:14px;padding:15px;margin:9px 0;overflow-wrap:anywhere}
+.balance-row small{display:block;color:#627473;margin-top:4px}
+.balance-row strong{white-space:nowrap}
+#stock-body summary,.critical{color:#ac421c;font-weight:bold}
+.ec-dialog [hidden],#stock-tools [hidden]{display:none!important}
+.qty{display:block;margin-top:6px;font-size:14px}
+.qty[data-level=ok]{color:#19714a}
+.qty[data-level=low]{color:#996000}
+.qty[data-level=empty],#stock-count{color:#b42a21}
+#stock-body .balance-row{width:100%;background:white;padding:14px}
+.balance-row input{width:85px;font-size:16px;padding:8px}
+#stock-body .ec-button,#stock-report summary{padding:12px 0;color:var(--purple);font-weight:bold}
+#stock-report{line-height:1.6;margin:14px 0}
+#stock-report details details{margin-left:12px}
+#receipt fieldset{padding:12px;margin:12px 0;border-radius:12px;border:1px solid var(--border);min-width:0}
+#receipt{padding:14px}

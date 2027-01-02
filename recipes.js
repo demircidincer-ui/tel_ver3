@@ -109,6 +109,7 @@ const recipes=(()=>{
         link.add(new Option('Stok · '+c.name,c.materialId));
     }
     if(materialId&&!cards.has(materialId))link.add(new Option('Kayıtlı bağlantı · '+name,materialId));
+    link.add(new Option('Diğer · Yeni ürün','new'));
     row.append(link);
     const mark=()=>{
       const water=preparationWater(row.children[0].value);
@@ -118,11 +119,20 @@ const recipes=(()=>{
     const initial=materialId||consumption.idFor(name);
     if([...link.options].some(o=>o.value===initial))link.value=initial;
     link.onchange=()=>{
+      if(link.value==='new'){
+        link.value='';
+        const u=row.children[2].value;
+        expenseCatalog.openEntry(null,null,(name,id)=>{
+          if(![...link.options].some(o=>o.value===id))link.add(new Option('Stok · '+name,id));
+          row.children[0].value=name;link.value=id;link.onchange();
+        },row.children[0].value,({ml:'litre',L:'litre',g:'kg',kg:'kg'})[u]||'adet');
+        return;
+      }
       const c=cards.get(link.value);
       if(c){
         if(!row.children[0].value.trim())row.children[0].value=c.name;
         if(!c.units.some(u=>consumption.compatible(u,row.children[2].value)))
-          row.children[2].value=c.units.find(u=>['g','kg','ml','L','adet'].includes(u));
+          {row.children[2].value=c.units.find(u=>['g','kg','ml','L','adet'].includes(u));row.children[1].value='';}
       }
       mark();
     };
