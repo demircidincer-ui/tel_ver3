@@ -125,5 +125,5 @@ const consumption=(()=>{
       margin:profit===null?null:profit/sale*100,
       ready:!!recipe.checked&&cost!==null&&!low.size};
   }
-  return {report,idFor,cardId,stockKey,compatible,listen,preparationWater,stockRows,snapshot,calculate,scale};
+  return {book:()=>saved||{},report,idFor,cardId,stockKey,compatible,listen,preparationWater,stockRows,snapshot,calculate,scale};
 })();

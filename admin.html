@@ -246,7 +246,7 @@ body:has(#scr-staff.active){overflow:hidden}
     <button class="tab" onclick="switchTab('masa',this)">🪑 Masa</button>
     <button class="tab" onclick="switchTab('orders',this)">📋 Siparişler</button>
     <button class="tab" onclick="switchTab('expenses',this)">Gider Kayıtları</button>
-    <button class="tab" onclick="switchTab('expense-menu',this)">Gider Menüsü</button>
+    <button class="tab" onclick="switchTab('expense-menu',this)">Stok Menüsü</button>
     <button class="tab" onclick="switchTab('staff',this)">Personel</button>
     <button class="tab" onclick="switchTab('devices',this)">📱 Cihazlar<span class="tab-badge" id="devices-tab-badge" style="display:none"></span></button>
   </div>
@@ -364,7 +364,7 @@ body:has(#scr-staff.active){overflow:hidden}
 
     <div class="screen" id="scr-expense-menu" style="display:none">
       <section class="tcard ec-admin-card" aria-labelledby="ec-admin-heading">
-        <div class="thead"><h2 class="ttitle" id="ec-admin-heading">Gider Menüsü</h2></div>
+        <div class="thead"><h2 class="ttitle" id="ec-admin-heading">Stok Menüsü</h2></div>
         <div class="ec-admin-content">
           <form class="ec-admin-row" onsubmit="expenseCatalog.addCategory(event)">
             <label>Kategori adı <input class="sinp" name="category" data-personalized-name autocapitalize="words" maxlength="80" required></label>
@@ -531,7 +531,7 @@ if (location.protocol !== 'file:' && 'serviceWorker' in navigator)
 <script src="./table-bill.js?v=39"></script>
 <script src="./consumption.js"></script>
 <script src="./purchases.js"></script>
-<script src="./expense-catalog.js?v=39"></script>
+<script src="./expense-catalog.js?v=40"></script>
 <script src="./payments.js?v=39"></script>
 <!-- FIREBASE -->
 <script src="./staff.js?v=38"></script>

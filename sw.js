@@ -1,5 +1,5 @@
-const version = 'asina-v39';
-const assets = ['firebase-app.js','firebase-database.js','stock.css','stock.js','stock-art.png','purchases.js','consumption.js','recipes.js','recipe-drafts.json',
+const version = 'asina-v40';
+const assets = ['firebase-app.js','firebase-database.js','stock.css','stock.js','receipt.js','purchases.js','consumption.js','recipes.js','recipe-drafts.json',
   'index.html','admin.html','payments.js','table-bill.js','expense-catalog.js',
   'order-merge.js','order-queue.js','live-orders.js','staff.js','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
